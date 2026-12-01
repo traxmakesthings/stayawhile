@@ -507,7 +507,7 @@ h3 {
 .tabs {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
 }
 .tab {
   height: 28px;
@@ -568,13 +568,18 @@ h3 {
   border-bottom: 1px solid var(--line);
   color: #45423e;
 }
+/* name and count share a baseline */
+.group__label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
 .group__name {
   font-size: 15px;
   font-weight: 500;
   color: var(--ink);
 }
 .group__count {
-  margin-left: -1px;
   font-size: 13px;
   color: var(--ink-3);
 }
