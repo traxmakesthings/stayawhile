@@ -694,11 +694,11 @@ h3 {
   color: #57534e;
 }
 .btns__x { color: var(--ink-4); }
-.btns .ico--14 { width: 18px; height: 18px; stroke-width: 1.45; }
+.btns .ico--14 { width: 13px; height: 13px; stroke-width: 1.4; color: #d9452b; }
 .btns .btns__x { width: 13px; height: 13px; stroke-width: 1.4; }
 .btns__rule {
   width: 1px;
-  height: 12px;
+  height: 28px;
   background: var(--line-strong);
 }
 
@@ -907,9 +907,9 @@ h3 {
 }
 .btns > .ico--14:hover,
 .btns > .ico--14.is-hover {
-  color: var(--orange);
-  background: rgba(251, 90, 26, 0.1);
-  box-shadow: 0 0 0 3px rgba(251, 90, 26, 0.1);
+  color: #d9452b;
+  background: rgba(217, 69, 43, 0.1);
+  box-shadow: 0 0 0 4px rgba(217, 69, 43, 0.1);
 }
 
 @media (prefers-reduced-motion: reduce) {
