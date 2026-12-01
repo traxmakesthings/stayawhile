@@ -437,6 +437,7 @@ h3 {
   height: 7px;
   border-radius: 7px;
   background: #ebe8e4;
+  transition: background-color 0.15s ease;
 }
 .track i {
   position: absolute;
@@ -828,6 +829,11 @@ h3 {
 .speakers li:hover .speakers__pct,
 .speakers li.is-hover .speakers__pct {
   color: var(--ink);
+}
+/* darken the empty track so it doesn't melt into the row's hover wash */
+.speakers li:hover .track,
+.speakers li.is-hover .track {
+  background: #dcd7d1;
 }
 .speakers li:hover .track i,
 .speakers li.is-hover .track i {
