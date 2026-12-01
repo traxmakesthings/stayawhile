@@ -702,7 +702,8 @@ h3 {
 .p-paul { --person: #1fa37a; }
 .p-jordan { --person: #e0527e; }
 
-/* ---------- interaction ---------- */
+/* ---------- interaction ----------
+   .is-hover / .is-press mirror :hover / :active so demo.html can play them back */
 .rail .ico,
 .rail__org,
 .icon-btn,
@@ -733,14 +734,18 @@ h3 {
 /* rail */
 /* icon-only hits get a soft square behind them, drawn with a shadow so layout never shifts */
 .rail .ico:hover,
+.rail .ico.is-hover,
 .kebab:hover,
-.meta__edit:hover {
+.kebab.is-hover,
+.meta__edit:hover,
+.meta__edit.is-hover {
   border-radius: 2px;
   background: var(--hover-wash);
   box-shadow: 0 0 0 5px var(--hover-wash);
   color: var(--ink);
 }
-.rail__org:hover {
+.rail__org:hover,
+.rail__org.is-hover {
   background: #fff;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.08);
 }
@@ -751,110 +756,146 @@ h3 {
   padding: 4px 8px;
   border-radius: 8px;
 }
-.share:hover {
+.share:hover,
+.share.is-hover {
   background: rgba(60, 40, 30, 0.06);
   color: var(--ink);
 }
-.share:hover .ico { color: var(--ink); }
+.share:hover .ico,
+.share.is-hover .ico { color: var(--ink); }
 .icon-btn:hover,
+.icon-btn.is-hover,
 .round:hover,
-.select:hover {
+.round.is-hover,
+.select:hover,
+.select.is-hover {
   background: #fff;
   color: var(--ink);
   box-shadow: 0 0 0 1px rgba(60, 40, 30, 0.12), 0 2px 6px rgba(60, 40, 30, 0.12);
 }
 .icon-btn:active,
+.icon-btn.is-press,
 .round:active,
+.round.is-press,
 .select:active,
-.btns > .ico:active {
+.select.is-press,
+.btns > .ico:active,
+.btns > .ico.is-press {
   transform: scale(0.95);
 }
 
 /* meta */
-.chip:hover {
+.chip:hover,
+.chip.is-hover {
   background: #e0dcd7;
   color: var(--ink);
 }
 .stack .av {
   position: relative;
 }
-.stack .av:hover {
+.stack .av:hover,
+.stack .av.is-hover {
   z-index: 1;
   transform: translateY(-2px);
   box-shadow: 0 0 0 2px var(--card), 0 3px 6px rgba(0, 0, 0, 0.15);
 }
 
 /* player */
-.thumb:hover { opacity: 0.92; }
-.progress:hover {
+.thumb:hover,
+.thumb.is-hover { opacity: 0.92; }
+.progress:hover,
+.progress.is-hover {
   transform: scaleY(1.6);
 }
-.progress:hover span { background: var(--ink); }
-.round--lg:hover { transform: scale(1.04); }
-.round--lg:active { transform: scale(0.96); }
+.progress:hover span,
+.progress.is-hover span { background: var(--ink); }
+.round--lg:hover,
+.round--lg.is-hover { transform: scale(1.04); }
+.round--lg:active,
+.round--lg.is-press { transform: scale(0.96); }
 
 .speakers li {
   margin: 0 -4px;
   padding: 0 4px;
   border-radius: 8px;
 }
-.speakers li:hover {
+.speakers li:hover,
+.speakers li.is-hover {
   background: rgba(60, 40, 30, 0.05);
 }
 .speakers li:hover .speakers__name,
-.speakers li:hover .speakers__pct {
+.speakers li.is-hover .speakers__name,
+.speakers li:hover .speakers__pct,
+.speakers li.is-hover .speakers__pct {
   color: var(--ink);
 }
-.speakers li:hover .track i {
+.speakers li:hover .track i,
+.speakers li.is-hover .track i {
   filter: brightness(1.08) saturate(1.1);
 }
 
 /* skills */
-.skill:hover {
+.skill:hover,
+.skill.is-hover {
   background: #e4e0dc;
 }
-.skill:hover .skill__name { color: var(--ink); }
+.skill:hover .skill__name,
+.skill.is-hover .skill__name { color: var(--ink); }
 
 /* tabs */
-.tab:not(.is-active):hover {
+.tab:not(.is-active):hover,
+.tab:not(.is-active).is-hover {
   background: rgba(60, 40, 30, 0.06);
   color: var(--ink);
 }
-.select:hover .ico { color: var(--ink-2); }
+.select:hover .ico,
+.select.is-hover .ico { color: var(--ink-2); }
 
 /* RAID groups */
-.group__head:hover {
+.group__head:hover,
+.group__head.is-hover {
   background: rgba(60, 40, 30, 0.03);
 }
-.group__head:hover .caret { border-top-color: var(--ink); }
+.group__head:hover .caret,
+.group__head.is-hover .caret { border-top-color: var(--ink); }
 
-.row:hover {
+.row:hover,
+.row.is-hover {
   background: rgba(60, 40, 30, 0.04);
 }
-.row:hover .tag { background: #e3dfda; }
-.status:hover {
+.row:hover .tag,
+.row.is-hover .tag { background: #e3dfda; }
+.status:hover,
+.status.is-hover {
   transform: scale(1.12);
 }
-.status--todo:hover {
+.status--todo:hover,
+.status--todo.is-hover {
   border-color: #9e9993;
 }
-.owner:hover {
+.owner:hover,
+.owner.is-hover {
   background: #e0dcd7;
   color: var(--ink-2);
 }
 .row .av:hover,
+.row .av.is-hover,
 .target:hover,
-.bars:hover {
+.target.is-hover,
+.bars:hover,
+.bars.is-hover {
   transform: scale(1.12);
 }
 
 .btns > .ico { border-radius: 50%; }
-.btns > .btns__x:hover {
+.btns > .btns__x:hover,
+.btns > .btns__x.is-hover {
   color: #d9452b;
   background: rgba(217, 69, 43, 0.1);
   box-shadow: 0 0 0 4px rgba(217, 69, 43, 0.1);
 }
-.btns > .ico--14:hover {
+.btns > .ico--14:hover,
+.btns > .ico--14.is-hover {
   color: var(--orange);
   background: rgba(251, 90, 26, 0.1);
   box-shadow: 0 0 0 3px rgba(251, 90, 26, 0.1);

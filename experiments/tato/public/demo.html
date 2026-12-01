@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tato Hover Tour</title>
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400,100,0&family=Inter:opsz,wght@14..32,400..600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* Hover tour: a fake cursor glides over the replica and plays each hover state.
+         Layout: a slim caption bar on top, the replica inside a pan-and-zoom camera below.
+         One deliberate light look, borrowed from the replica's own paper tones. */
+      :root {
+        color-scheme: light;
+        --tour-bg: var(--page);
+        --tour-ink: var(--ink);
+        --tour-ink-2: var(--ink-2);
+        --tour-line: rgba(60, 40, 30, 0.1);
+        --tour-accent: var(--orange);
+        --tour-chip: #fff;
+        --design-w: 1440px;
+        --design-h: 569px;
+        --ease: cubic-bezier(0.65, 0, 0.35, 1);
+        --glide: 900ms;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--tour-bg);
+        color: var(--tour-ink);
+      }
+
+      /* caption bar */
+      .tour-bar {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-block: 12px;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        border-bottom: 1px solid var(--tour-line);
+        position: relative;
+        z-index: 20;
+      }
+      .tour-bar__text {
+        flex: 1;
+        min-width: 0;
+      }
+      .tour-kicker {
+        margin: 0;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--tour-ink-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tour-step {
+        margin: 2px 0 0;
+        font-size: 16px;
+        font-weight: 500;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tour-count {
+        font-variant-numeric: tabular-nums;
+        color: var(--tour-ink-2);
+        font-weight: 400;
+      }
+      .tour-btn {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--tour-chip);
+        color: var(--tour-ink);
+        box-shadow: 0 0 0 1px var(--tour-line), 0 2px 6px rgba(60, 40, 30, 0.1);
+        cursor: pointer;
+      }
+      .tour-btn:focus-visible {
+        outline: 2px solid var(--tour-accent);
+        outline-offset: 2px;
+      }
+      .tour-btn svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+      .tour-progress {
+        position: absolute;
+        left: 0;
+        bottom: -1px;
+        height: 2px;
+        width: 0;
+        background: var(--tour-accent);
+        transition: width 400ms ease;
+      }
+
+      /* the camera */
+      .viewport {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        overflow: hidden;
+      }
+      .camera {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: var(--design-w);
+        height: var(--design-h);
+        transform-origin: 0 0;
+        transition: transform var(--glide) var(--ease);
+        will-change: transform;
+      }
+      .camera .stage {
+        padding-top: 24px;
+      }
+
+      /* fake cursor, kept the same size on screen whatever the zoom */
+      .cursor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 24px;
+        height: 24px;
+        z-index: 50;
+        pointer-events: none;
+        transform-origin: 0 0;
+        transition: left var(--glide) var(--ease), top var(--glide) var(--ease), transform var(--glide) var(--ease);
+      }
+      .cursor svg {
+        display: block;
+        width: 24px;
+        height: 24px;
+        overflow: visible;
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+        transition: transform 140ms ease;
+      }
+      .cursor.is-down svg {
+        transform: scale(0.86);
+      }
+      .cursor__ring {
+        position: absolute;
+        left: -14px;
+        top: -14px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 2px solid var(--tour-accent);
+        opacity: 0;
+        transform: scale(0.3);
+      }
+      .cursor.is-down .cursor__ring {
+        animation: ring 520ms ease-out;
+      }
+      @keyframes ring {
+        0% { opacity: 0.7; transform: scale(0.3); }
+        100% { opacity: 0; transform: scale(1.4); }
+      }
+
+      /* stand-in for the browser's own title tooltip */
+      .tip {
+        position: absolute;
+        left: 14px;
+        top: 26px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #2b2825;
+        color: #fff;
+        font-size: 12px;
+        line-height: 1.3;
+        white-space: nowrap;
+        opacity: 0;
+        transform: translateY(-3px);
+        transition: opacity 180ms ease, transform 180ms ease;
+      }
+      .tip.is-on {
+        opacity: 1;
+        transform: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .camera,
+        .cursor,
+        .tour-progress {
+          transition: none;
+        }
+        .cursor.is-down .cursor__ring {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="tour-bar">
+      <div class="tour-bar__text">
+        <p class="tour-kicker">Hover tour · Tato wireframe replica</p>
+        <p class="tour-step" aria-live="polite"><span id="tour-label">Overview</span> <span class="tour-count" id="tour-count"></span></p>
+      </div>
+      <button class="tour-btn" id="tour-toggle" type="button" aria-label="Pause the tour">
+        <svg viewBox="0 0 16 16" id="tour-icon"><rect x="3" y="2" width="3.5" height="12" rx="1" /><rect x="9.5" y="2" width="3.5" height="12" rx="1" /></svg>
+      </button>
+      <span class="tour-progress" id="tour-progress"></span>
+    </header>
+
+    <div class="viewport" id="viewport">
+      <div class="camera" id="camera">
+            <!-- Inline icon sprite. Icons are drawn in the Lucide style (ISC licence). -->
+            <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+              <defs>
+                <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" /><path d="M5.5 7h1.5M5.5 10h1.5" /></symbol>
+                <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></symbol>
+                <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-7a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v7" /><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+                <symbol id="i-clock-play" viewBox="0 0 24 24"><path d="M12 7v5l2 2" /><path d="M21 11.5A9 9 0 1 0 12.5 21" /><path d="M16 15.5v5.5l4.5-2.75z" /></symbol>
+                <symbol id="i-activity" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M17 12h-2l-2 4-2-8-2 4H7" /></symbol>
+                <symbol id="i-send-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m8.5 11.5 7.5-3.5-3.5 7.5-1-3z" /></symbol>
+                <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c.5 3 2.6 4.6 4.3 6.4A7 7 0 0 1 19 14.5a7 7 0 0 1-14 0c0-2.2.9-4 2.3-5.4.3 1.7 1.2 2.9 2.4 3.4C9.4 9.2 10.5 5.8 12 3z" /><path d="M12 21a3 3 0 0 1-3-3c0-1.8 1.4-2.9 3-4.5 1.6 1.6 3 2.7 3 4.5a3 3 0 0 1-3 3z" /></symbol>
+                <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h6M9 9h1" /></symbol>
+                <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3" /><path d="M3.5 9.5h17" /><path d="M8 3v3M16 3v3" /></symbol>
+                <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3" /><path d="m7.5 7.5 4.5-4.5 4.5 4.5" /><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2" /></symbol>
+                <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="12" cy="18.5" r="1.4" /></symbol>
+                <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /><path d="m14.5 5.5 3 3" /></symbol>
+                <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4.5" width="5" height="15" rx="1.3" /><rect x="13.5" y="4.5" width="5" height="15" rx="1.3" /></symbol>
+                <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 9a4.5 4.5 0 0 1 0 6" /><path d="M18.5 6.5a8 8 0 0 1 0 11" /></symbol>
+                <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M4 14h6v6" /><path d="M20 10h-6V4" /><path d="m14 10 7-7" /><path d="m3 21 7-7" /></symbol>
+                <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h7L10.5 22l9-11.5h-7z" /></symbol>
+                <symbol id="i-alert-tri" viewBox="0 0 24 24"><path d="M10.3 3.9a2 2 0 0 1 3.4 0l8.1 14.1A2 2 0 0 1 20.1 21H3.9a2 2 0 0 1-1.7-3z" /></symbol>
+                <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18" /><path d="M7 21h10" /><path d="M3 7h3c2 0 4-1 6-2 2 1 4 2 6 2h3" /><path d="m16 16 3-8 3 8a4.2 4.2 0 0 1-6 0z" /><path d="m2 16 3-8 3 8a4.2 4.2 0 0 1-6 0z" /></symbol>
+                <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+                <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M5 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1" /></symbol>
+                <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol>
+                <symbol id="i-person" viewBox="0 0 40 40"><circle cx="20" cy="15" r="7" /><path d="M5 40c1-9 7-14 15-14s14 5 15 14z" /></symbol>
+              </defs>
+            </svg>
+
+            <main class="stage">
+              <p class="sr-only">The Tato workspace showing a meeting record beside its risks and actions</p>
+
+              <div class="clip">
+                <div class="halftone" aria-hidden="true"></div>
+
+                <div class="frame">
+                  <!-- Left icon rail -->
+                  <nav class="rail" aria-label="Workspace">
+                    <svg class="ico rail__top"><use href="#i-panel" /></svg>
+                    <span class="rail__org">N</span>
+                    <span class="rail__rule"></span>
+                    <svg class="ico rail__search"><use href="#i-search" /></svg>
+                    <span class="rail__rule rail__rule--2"></span>
+                    <div class="rail__nav">
+                      <svg class="ico"><use href="#i-home" /></svg>
+                      <svg class="ico"><use href="#i-clock-play" /></svg>
+                      <svg class="ico"><use href="#i-activity" /></svg>
+                      <svg class="ico"><use href="#i-send-circle" /></svg>
+                      <svg class="ico"><use href="#i-flame" /></svg>
+                      <svg class="ico"><use href="#i-file" /></svg>
+                    </div>
+                  </nav>
+
+                  <div class="workspace">
+                    <!-- Meeting record -->
+                    <section class="meeting">
+                      <header class="bar">
+                        <div class="bar__title">
+                          <svg class="ico ico--16"><use href="#i-calendar" /></svg>
+                          <span>Meeting</span>
+                        </div>
+                        <div class="bar__actions">
+                          <span class="share">
+                            <svg class="ico ico--16"><use href="#i-share" /></svg>
+                            <span>Share</span>
+                          </span>
+                          <span class="icon-btn"><svg class="ico ico--16 ico--fill"><use href="#i-more" /></svg></span>
+                        </div>
+                      </header>
+
+                      <div class="meeting__body">
+                        <h3 class="meeting__title">SAP Replacement - Coordination</h3>
+
+                        <dl class="meta">
+                          <dt>Projects</dt>
+                          <dd>
+                            <span class="chip">SAP update</span>
+                            <svg class="ico ico--14 meta__edit"><use href="#i-pencil" /></svg>
+                          </dd>
+                          <dt>Date</dt>
+                          <dd>Wednesday, Sep 2, 2026 at 08:00</dd>
+                          <dt>Participants</dt>
+                          <dd>
+                            <span class="stack">
+                              <span class="av p-robin" title="Robin Hale">R</span><span class="av p-iris" title="Iris Nolan">I</span><span class="av p-paul" title="Paul Devine">P</span><span class="av p-jordan" title="Jordan Price">J</span><span class="av av--more" title="Simon Reed, Amelia Wren, Maya Torres">+3</span>
+                            </span>
+                            <span class="truncate">Robin Hale, Iris Nolan, Paul Devine, Jordan Price, Simon Reed, Amelia Wren, Maya Torres</span>
+                          </dd>
+                        </dl>
+
+                        <div class="recording">
+                          <div class="player">
+                            <div class="thumb" aria-hidden="true">
+                              <span style="--bg: #d9dde2"><svg><use href="#i-person" /></svg></span>
+                              <span style="--bg: #c9c4bd"><svg><use href="#i-person" /></svg></span>
+                              <span style="--bg: #b9876e"><svg><use href="#i-person" /></svg></span>
+                              <span style="--bg: #a7b1b8"><svg><use href="#i-person" /></svg></span>
+                              <span style="--bg: #d6d1ca"><svg><use href="#i-person" /></svg></span>
+                              <span style="--bg: #e6e3de"><svg><use href="#i-person" /></svg></span>
+                              <span style="--bg: #9aa3a8"><svg><use href="#i-person" /></svg></span>
+                              <span style="--bg: #8e959c"><svg><use href="#i-person" /></svg></span>
+                              <span style="--bg: #c8ccd0"><svg><use href="#i-person" /></svg></span>
+                            </div>
+                            <div class="player__main">
+                              <div class="progress"><span style="width: 22.2%"></span></div>
+                              <div class="player__controls">
+                                <span class="round round--lg"><svg class="ico ico--16 ico--fill"><use href="#i-pause" /></svg></span>
+                                <span class="time">7:11 / 32:24</span>
+                                <span class="player__right">
+                                  <span class="round"><svg class="ico ico--14"><use href="#i-volume" /></svg></span>
+                                  <span class="round round--txt">1x</span>
+                                  <span class="round"><svg class="ico ico--14"><use href="#i-minimize" /></svg></span>
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <ul class="speakers">
+                            <li class="p-robin">
+                              <span class="av av--sm">R</span><span class="speakers__name">Robin Hale</span>
+                              <span class="track"><i style="left: 0; width: 11.8%"></i><i style="left: 23.6%; width: 9.3%"></i><i style="left: 53%; width: 10.6%"></i><i style="left: 80.2%; width: 8.3%"></i></span>
+                              <span class="speakers__pct">44 %</span>
+                            </li>
+                            <li class="p-iris">
+                              <span class="av av--sm">I</span><span class="speakers__name">Iris Nolan</span>
+                              <span class="track"><i style="left: 13.1%; width: 9.6%"></i><i style="left: 40.9%; width: 6.7%"></i><i style="left: 64.5%; width: 9%"></i><i style="left: 88.8%; width: 7.4%"></i></span>
+                              <span class="speakers__pct">36 %</span>
+                            </li>
+                            <li class="p-paul">
+                              <span class="av av--sm">P</span><span class="speakers__name">Paul Devine</span>
+                              <span class="track"><i style="left: 34.2%; width: 6.1%"></i><i style="left: 74.1%; width: 5.1%"></i></span>
+                              <span class="speakers__pct">12 %</span>
+                            </li>
+                            <li class="p-jordan">
+                              <span class="av av--sm">J</span><span class="speakers__name">Jordan Price</span>
+                              <span class="track"><i style="left: 48.6%; width: 3.2%"></i><i style="left: 96.8%; width: 3.2%"></i></span>
+                              <span class="speakers__pct">7 %</span>
+                            </li>
+                          </ul>
+                        </div>
+
+                        <div class="skills">
+                          <p class="skills__label">Skills</p>
+                          <div class="skill">
+                            <svg class="ico ico--16 ico--fill skill__icon"><use href="#i-zap" /></svg>
+                            <div class="skill__text">
+                              <span class="skill__name">Meeting minutes</span>
+                              <span class="skill__desc">For drafting meeting minutes. NOTE: please copy this into your own project and set the correct minutes source for it.</span>
+                            </div>
+                          </div>
+                          <div class="skill">
+                            <svg class="ico ico--16 ico--fill skill__icon"><use href="#i-zap" /></svg>
+                            <div class="skill__text">
+                              <span class="skill__name">Status update</span>
+                              <span class="skill__desc">Summarises the week's movement across risks, actions and decisions for the steering committee.</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+
+                    <!-- RAID panel -->
+                    <section class="raid">
+                      <header class="bar bar--tabs">
+                        <nav class="tabs">
+                          <span class="tab">Summary</span>
+                          <span class="tab is-active">RAID <b class="count">9</b></span>
+                          <span class="tab">Timeline <b class="count">2</b></span>
+                          <span class="tab">Scope <b class="count">2</b></span>
+                          <span class="tab">Transcript</span>
+                        </nav>
+                        <div class="bar__actions">
+                          <svg class="ico ico--16 ico--fill kebab"><use href="#i-more" /></svg>
+                          <span class="select">Status update <svg class="ico ico--14"><use href="#i-chevron" /></svg></span>
+                        </div>
+                      </header>
+
+                      <!-- Risks -->
+                      <div class="group">
+                        <div class="group__head">
+                          <svg class="ico ico--16" viewBox="0 0 16 16"><path d="M6.9 2.6a1.3 1.3 0 0 1 2.2 0l5.4 9.4a1.3 1.3 0 0 1-1.1 2H2.6a1.3 1.3 0 0 1-1.1-2z" fill="currentColor" stroke="none" /><rect x="7.25" y="5.6" width="1.5" height="4.3" rx=".75" fill="#f8f6f3" stroke="none" /><circle cx="8" cy="11.7" r=".9" fill="#f8f6f3" stroke="none" /></svg>
+                          <span class="group__name">Risks</span><span class="group__count">2</span>
+                          <span class="caret"></span>
+                        </div>
+                        <ul class="rows">
+                          <li class="row">
+                            <span class="status status--blue"></span>
+                            <span class="row__title"><span class="truncate">MV01 migration may be postponed — insufficient replacement capacity after Adrian's departure</span><span class="tag">Updated</span></span>
+                            <span class="row__meta"><span class="owner"><svg class="ico ico--12"><use href="#i-user" /></svg></span><svg class="target" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-dasharray="6.3 2.5" stroke-dashoffset="-1.25" transform="rotate(-90 8 8)" /><circle cx="8" cy="8" r="2" fill="currentColor" /></svg><span class="bars bars--2"><i></i><i></i><i></i></span></span>
+                            <span class="btns"><svg class="ico ico--12 btns__x"><use href="#i-x" /></svg><span class="btns__rule"></span><svg class="ico ico--14"><use href="#i-flame" /></svg></span>
+                          </li>
+                          <li class="row">
+                            <span class="status status--amber"></span>
+                            <span class="row__title"><span class="truncate">Critical-risk NC — FRM 45 escalation and closure delays could push back the next migration blocks</span><span class="tag">New</span></span>
+                            <span class="row__meta"><span class="owner"><svg class="ico ico--12"><use href="#i-user" /></svg></span><svg class="target" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-dasharray="6.3 2.5" stroke-dashoffset="-1.25" transform="rotate(-90 8 8)" /><circle cx="8" cy="8" r="2" fill="currentColor" /></svg><span class="bars bars--0"><i></i><i></i><i></i></span></span>
+                            <span class="btns"><svg class="ico ico--12 btns__x"><use href="#i-x" /></svg><span class="btns__rule"></span><svg class="ico ico--14"><use href="#i-flame" /></svg></span>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <!-- Actions -->
+                      <div class="group">
+                        <div class="group__head">
+                          <svg class="ico ico--16 ico--fill"><use href="#i-zap" /></svg>
+                          <span class="group__name">Actions</span><span class="group__count">3</span>
+                          <span class="caret"></span>
+                        </div>
+                        <ul class="rows">
+                          <li class="row">
+                            <span class="status status--todo"></span>
+                            <span class="row__title"><span class="truncate">Confirm the go/no-go for the MV01 migration on Friday, September 5</span><span class="tag">Updated</span></span>
+                            <span class="row__meta"><span class="av av--xs p-robin" title="Robin Hale">R</span><span class="bars bars--2"><i></i><i></i><i></i></span></span>
+                            <span class="btns"><svg class="ico ico--12 btns__x"><use href="#i-x" /></svg><span class="btns__rule"></span><svg class="ico ico--14"><use href="#i-flame" /></svg></span>
+                          </li>
+                          <li class="row">
+                            <span class="status status--todo"></span>
+                            <span class="row__title"><span class="truncate">Follow up with Hannah on the 3 L54 temperature monitors that can't be physically located</span><span class="tag">New</span></span>
+                            <span class="row__meta"><span class="av av--xs p-iris" title="Iris Nolan">I</span><span class="bars bars--2"><i></i><i></i><i></i></span></span>
+                            <span class="btns"><svg class="ico ico--12 btns__x"><use href="#i-x" /></svg><span class="btns__rule"></span><svg class="ico ico--14"><use href="#i-flame" /></svg></span>
+                          </li>
+                          <li class="row">
+                            <span class="status status--todo"></span>
+                            <span class="row__title"><span class="truncate">Take ownership of block 22 (impact analysis, migration protocol, probe tracking, 2703)</span><span class="tag">Updated</span></span>
+                            <span class="row__meta"><span class="av av--xs p-jordan" title="Jordan Price">J</span><span class="bars bars--0"><i></i><i></i><i></i></span></span>
+                            <span class="btns"><svg class="ico ico--12 btns__x"><use href="#i-x" /></svg><span class="btns__rule"></span><svg class="ico ico--14"><use href="#i-flame" /></svg></span>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <!-- Issues -->
+                      <div class="group">
+                        <div class="group__head">
+                          <svg class="ico ico--16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor" stroke="none" /><rect x="7.2" y="4.2" width="1.6" height="4.8" rx=".8" fill="#f8f6f3" stroke="none" /><circle cx="8" cy="11.2" r=".95" fill="#f8f6f3" stroke="none" /></svg>
+                          <span class="group__name">Issues</span><span class="group__count">2</span>
+                          <span class="caret"></span>
+                        </div>
+                        <ul class="rows">
+                          <li class="row">
+                            <span class="status status--todo"></span>
+                            <span class="row__title"><span class="truncate">NC 4289 — as-found/as-left calibration not performed before commissioning freezer C1300</span><span class="tag">New</span></span>
+                            <span class="row__meta"><span class="owner"><svg class="ico ico--12"><use href="#i-user" /></svg></span><span class="bars bars--2"><i></i><i></i><i></i></span></span>
+                            <span class="btns"><svg class="ico ico--12 btns__x"><use href="#i-x" /></svg><span class="btns__rule"></span><svg class="ico ico--14"><use href="#i-flame" /></svg></span>
+                          </li>
+                          <li class="row">
+                            <span class="status status--todo"></span>
+                            <span class="row__title"><span class="truncate">Data-loss NC — archiving not enabled to the SQL database at the Eastview site</span><span class="tag">Updated</span></span>
+                            <span class="row__meta"><span class="owner"><svg class="ico ico--12"><use href="#i-user" /></svg></span><span class="bars bars--2"><i></i><i></i><i></i></span></span>
+                            <span class="btns"><svg class="ico ico--12 btns__x"><use href="#i-x" /></svg><span class="btns__rule"></span><svg class="ico ico--14"><use href="#i-flame" /></svg></span>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <!-- Decisions -->
+                      <div class="group">
+                        <div class="group__head">
+                          <svg class="ico ico--16"><use href="#i-scale" /></svg>
+                          <span class="group__name">Decisions</span><span class="group__count">2</span>
+                          <span class="caret"></span>
+                        </div>
+                        <ul class="rows">
+                          <li class="row">
+                            <span class="status status--todo"></span>
+                            <span class="row__title"><span class="truncate">No change to the change control (CC) for the MV01 migration — only the execution date is moved up</span><span class="tag">New</span></span>
+                            <span class="row__meta"><span class="owner"><svg class="ico ico--12"><use href="#i-user" /></svg></span></span>
+                            <span class="btns"><svg class="ico ico--12 btns__x"><use href="#i-x" /></svg><span class="btns__rule"></span><svg class="ico ico--14"><use href="#i-flame" /></svg></span>
+                          </li>
+                          <li class="row">
+                            <span class="status status--todo"></span>
+                            <span class="row__title"><span class="truncate">Go/no-go deadline for the MV01 migration set to September 4, 2026</span><span class="tag">Updated</span></span>
+                            <span class="row__meta"><span class="owner"><svg class="ico ico--12"><use href="#i-user" /></svg></span></span>
+                            <span class="btns"><svg class="ico ico--12 btns__x"><use href="#i-x" /></svg><span class="btns__rule"></span><svg class="ico ico--14"><use href="#i-flame" /></svg></span>
+                          </li>
+                        </ul>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </div>
+            </main>
+
+        <div class="cursor" id="cursor" aria-hidden="true">
+          <span class="cursor__ring"></span>
+          <svg viewBox="0 0 24 24"><path d="M3 2.5 20 10l-7.2 2.2L9.6 19.5z" fill="#1d1b18" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" /></svg>
+          <span class="tip" id="tip"></span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var DESIGN_W = 1440;
+        var DESIGN_H = 569;
+        var GLIDE = 900;
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce) GLIDE = 0;
+
+        // [selector, label, press?]
+        var STEPS = [
+          [".rail__nav .ico:nth-child(4)", "Sidebar icon", false],
+          [".share", "Share", true],
+          [".meeting .icon-btn", "More options", false],
+          [".chip", "Project chip", false],
+          [".meta__edit", "Edit projects", false],
+          [".stack .av:nth-child(2)", "Participant avatar", false],
+          [".stack .av--more", "More participants", false],
+          [".progress", "Scrub the recording", false],
+          [".round--lg", "Pause", true],
+          [".round--txt", "Playback speed", true],
+          [".speakers li:nth-child(3)", "Speaker row", false],
+          [".skill:nth-child(2)", "Skill card", false],
+          [".tab:nth-child(3)", "Timeline tab", true],
+          [".select", "Status update menu", true],
+          [".group__head", "Risks group", false],
+          [".row .status", "Row status", false],
+          [".row .owner", "Owner", false],
+          [".row .btns__x", "Dismiss", true],
+          [".row .btns .ico--14", "Escalate", true],
+          [".group:nth-of-type(2) .row .av", "Assignee", false],
+          [".group:nth-of-type(2) .row:nth-child(2)", "Action row", false]
+        ];
+
+        var viewport = document.getElementById("viewport");
+        var camera = document.getElementById("camera");
+        var cursor = document.getElementById("cursor");
+        var tip = document.getElementById("tip");
+        var label = document.getElementById("tour-label");
+        var count = document.getElementById("tour-count");
+        var bar = document.getElementById("tour-progress");
+        var toggle = document.getElementById("tour-toggle");
+        var icon = document.getElementById("tour-icon");
+
+        var steps = STEPS.map(function (s) {
+          return { el: camera.querySelector(s[0]), label: s[1], press: s[2] };
+        }).filter(function (s) { return s.el; });
+
+        var cam = { s: 1, x: 0, y: 0 };
+        var lit = [];
+        var timers = [];
+        var index = -1;
+        var playing = true;
+
+        function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+        function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+        function overviewScale() {
+          return Math.min(viewport.clientWidth / DESIGN_W, viewport.clientHeight / DESIGN_H);
+        }
+        // On a big screen the whole wireframe is readable, so the camera stays put.
+        function zoomed() { return overviewScale() < 0.75; }
+        function focusScale() {
+          var w = viewport.clientWidth, h = viewport.clientHeight;
+          return Math.min(w / 420, h / 300, 1.6);
+        }
+
+        function clampAxis(t, size, view) {
+          if (size <= view) return (view - size) / 2;
+          return Math.min(0, Math.max(view - size, t));
+        }
+        function setCamera(s, cx, cy) {
+          var w = viewport.clientWidth, h = viewport.clientHeight;
+          var x = clampAxis(w / 2 - cx * s, DESIGN_W * s, w);
+          var y = clampAxis(h / 2 - cy * s, DESIGN_H * s, h);
+          cam = { s: s, x: x, y: y };
+          camera.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+          cursor.style.transform = "scale(" + 1 / s + ")";
+        }
+        function overview() {
+          setCamera(overviewScale(), DESIGN_W / 2, DESIGN_H / 2);
+        }
+
+        // position of an element in the wireframe's own pixels
+        function rectOf(el) {
+          var c = camera.getBoundingClientRect();
+          var r = el.getBoundingClientRect();
+          var s = c.width / DESIGN_W;
+          return { x: (r.left - c.left) / s, y: (r.top - c.top) / s, w: r.width / s, h: r.height / s };
+        }
+
+        function unlight() {
+          lit.forEach(function (n) { n.classList.remove("is-hover", "is-press"); });
+          lit = [];
+          tip.classList.remove("is-on");
+        }
+        function light(el) {
+          for (var n = el; n && n !== camera; n = n.parentElement) {
+            n.classList.add("is-hover");
+            lit.push(n);
+          }
+        }
+
+        function show(i) {
+          clearTimers();
+          unlight();
+          index = i;
+          var step = steps[i];
+          label.textContent = step.label;
+          count.textContent = i + 1 + " / " + steps.length;
+          bar.style.width = ((i + 1) / steps.length) * 100 + "%";
+
+          var r = rectOf(step.el);
+          var tx = r.x + Math.min(r.w * 0.5, 40);
+          var ty = r.y + r.h * 0.55;
+          // follow the cursor, so wide targets like rows keep it in view
+          if (zoomed()) setCamera(focusScale(), Math.max(tx, r.x + Math.min(r.w, 300) / 2), ty);
+          else overview();
+          cursor.style.left = tx + "px";
+          cursor.style.top = ty + "px";
+
+          later(function () {
+            light(step.el);
+            var title = step.el.getAttribute("title");
+            if (title) {
+              tip.textContent = title;
+              tip.style.left = "";
+              later(function () {
+                // keep the tooltip on screen near the right edge
+                var over = tip.getBoundingClientRect().right - viewport.getBoundingClientRect().right + 8;
+                if (over > 0) tip.style.left = 14 - over + "px";
+                tip.classList.add("is-on");
+              }, 450);
+            }
+            if (step.press) {
+              later(function () {
+                step.el.classList.add("is-press");
+                cursor.classList.add("is-down");
+              }, 650);
+              later(function () {
+                step.el.classList.remove("is-press");
+                cursor.classList.remove("is-down");
+              }, 820);
+            }
+          }, GLIDE);
+
+          if (playing) later(next, GLIDE + 1700);
+        }
+
+        function next() {
+          if (index + 1 >= steps.length) {
+            // back to the full view before the loop starts again
+            clearTimers();
+            unlight();
+            index = -1;
+            label.textContent = "Overview";
+            count.textContent = "";
+            bar.style.width = "0";
+            overview();
+            cursor.style.left = DESIGN_W / 2 + "px";
+            cursor.style.top = DESIGN_H / 2 + "px";
+            if (playing) later(next, GLIDE + 1400);
+            return;
+          }
+          show(index + 1);
+        }
+
+        function setPlaying(on) {
+          playing = on;
+          toggle.setAttribute("aria-label", on ? "Pause the tour" : "Play the tour");
+          icon.innerHTML = on
+            ? '<rect x="3" y="2" width="3.5" height="12" rx="1" /><rect x="9.5" y="2" width="3.5" height="12" rx="1" />'
+            : '<path d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z" />';
+          if (on) {
+            clearTimers();
+            later(next, 300);
+          } else {
+            clearTimers();
+          }
+        }
+        toggle.addEventListener("click", function () { setPlaying(!playing); });
+
+        // start on the overview, then begin
+        camera.style.transition = "none";
+        cursor.style.transition = "none";
+        overview();
+        cursor.style.left = DESIGN_W / 2 + "px";
+        cursor.style.top = DESIGN_H / 2 + "px";
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            camera.style.transition = "";
+            cursor.style.transition = "";
+          });
+        });
+
+        var resizeTimer;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            if (index < 0) overview();
+            else {
+              var r = rectOf(steps[index].el);
+              var tx = r.x + Math.min(r.w * 0.5, 40);
+              if (zoomed()) setCamera(focusScale(), Math.max(tx, r.x + Math.min(r.w, 300) / 2), r.y + r.h * 0.55);
+              else overview();
+            }
+          }, 120);
+        });
+
+        var start = function () { later(next, 1200); };
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(start);
+        else start();
+      })();
+    </script>
+  </body>
+</html>
