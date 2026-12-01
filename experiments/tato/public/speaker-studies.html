@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Speaker Time Studies</title>
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400,100,0&family=Inter:opsz,wght@14..32,400..600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Ten studies of the replica's speaker list: who talked, how much, and when.
+         Layout: a sticky meeting-time scrubber, then a grid of study cards (one column on phones).
+         One deliberate light look, taken from the replica's paper tones and people colours. */
+      :root {
+        color-scheme: light;
+        --page: #efede9;
+        --card: #f8f6f3;
+        --raised: #fdfcfb;
+        --well: #f3f1ee;
+        --line: #e6e2dd;
+        --track: #e9e5e0;
+        --ink: #1d1b18;
+        --ink-2: #56534e;
+        --ink-3: #8f8a84;
+        --accent: #fb5a1a;
+        --robin: #3a8fe4;
+        --iris: #8b5cf6;
+        --paul: #1fa37a;
+        --jordan: #e0527e;
+        --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --serif: "Fraunces", ui-serif, Georgia, serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.45;
+        font-variation-settings: "opsz" 32;
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0 0 auto;
+        height: env(safe-area-inset-top, 0px);
+        z-index: 30;
+        background: var(--page);
+      }
+      .wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+      }
+
+      /* intro */
+      .intro {
+        padding-block: 28px 18px;
+      }
+      .intro h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 40;
+        font-weight: 400;
+        font-size: clamp(28px, 6vw, 40px);
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      .intro p {
+        margin: 10px 0 0;
+        max-width: 62ch;
+        color: var(--ink-2);
+      }
+      .intro small {
+        display: block;
+        margin-top: 8px;
+        font-size: 12.5px;
+        color: var(--ink-3);
+      }
+
+      /* scrubber */
+      .scrub {
+        position: sticky;
+        top: env(safe-area-inset-top, 0px);
+        z-index: 20;
+        background: color-mix(in srgb, var(--page) 92%, transparent);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--line);
+      }
+      .scrub .wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-block: 10px;
+      }
+      .play {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: var(--raised);
+        color: var(--ink);
+        box-shadow: 0 0 0 1px rgba(60, 40, 30, 0.1), 0 1px 3px rgba(60, 40, 30, 0.1);
+        cursor: pointer;
+      }
+      .play svg {
+        width: 14px;
+        height: 14px;
+        fill: currentColor;
+      }
+      .play:focus-visible,
+      .range:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .range {
+        flex: 1;
+        min-width: 0;
+        accent-color: var(--ink);
+        height: 28px;
+      }
+      .now {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .now__who {
+        min-width: 66px;
+        color: var(--ink-2);
+        font-weight: 400;
+      }
+
+      /* grid of studies */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+        gap: 16px;
+        padding-block: 18px 48px;
+      }
+      .study {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 16px;
+        border-radius: 16px;
+        background: var(--card);
+        box-shadow: 0 0 0 1px rgba(60, 40, 30, 0.07), 0 1px 3px rgba(60, 40, 30, 0.05);
+      }
+      .study--ref {
+        background: transparent;
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .study__head {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+      }
+      .study__num {
+        flex: none;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+      .study__name {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .study__idea {
+        margin: 2px 0 0;
+        font-size: 13.5px;
+        color: var(--ink-2);
+      }
+      .stage {
+        min-width: 0;
+        padding: 14px;
+        border-radius: 12px;
+        background: var(--raised);
+        box-shadow: 0 0 0 1px rgba(60, 40, 30, 0.06), 0 3px 10px rgba(60, 40, 30, 0.05);
+      }
+      svg.fig {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      svg text {
+        font-family: var(--sans);
+        fill: var(--ink-3);
+        font-size: 11px;
+      }
+      svg text.halo {
+        paint-order: stroke;
+        stroke: var(--raised);
+        stroke-width: 4px;
+        stroke-linejoin: round;
+      }
+
+      /* shared bits */
+      .av {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--c);
+        color: #fff;
+        font-size: 9.5px;
+        font-weight: 600;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        margin-top: 12px;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: color 0.15s ease;
+      }
+      .legend i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .legend b {
+        font-weight: 600;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .legend .is-on {
+        color: var(--ink);
+      }
+      .muted {
+        font-size: 12.5px;
+        color: var(--ink-3);
+      }
+      .ph {
+        stroke: var(--ink);
+        stroke-width: 1.5;
+      }
+      .seg {
+        cursor: pointer;
+        transition: opacity 0.15s ease;
+      }
+      .seg:hover {
+        opacity: 0.8;
+      }
+
+      /* 00 today */
+      .lanes li {
+        display: flex;
+        align-items: center;
+        height: 28px;
+        list-style: none;
+      }
+      .lanes {
+        margin: 0;
+        padding: 0;
+      }
+      .lanes__name {
+        width: 92px;
+        padding-left: 10px;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+      .lanes__track {
+        position: relative;
+        flex: 1;
+        height: 7px;
+        border-radius: 7px;
+        background: var(--track);
+      }
+      .lanes__track i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-radius: 6px;
+        background: var(--c);
+      }
+      .lanes__pct {
+        width: 40px;
+        text-align: right;
+        font-size: 12.5px;
+        color: var(--ink-3);
+      }
+
+      /* 03 dial */
+      .dial {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .dial svg {
+        flex: 0 1 220px;
+        min-width: 0;
+      }
+      .dial .legend {
+        flex-direction: column;
+        margin: 0;
+      }
+
+      /* 04 dots */
+      .waffle {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .waffle__grid {
+        flex: 0 1 190px;
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        gap: 4px;
+      }
+      .waffle__grid i {
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .waffle__key {
+        display: grid;
+        gap: 8px;
+      }
+      .waffle__key div {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+      .waffle__key b {
+        min-width: 34px;
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--c);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* 08 recap */
+      .recap {
+        margin: 0;
+        font-family: var(--serif);
+        font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 24;
+        font-size: 18px;
+        line-height: 1.6;
+        text-wrap: pretty;
+      }
+      .who {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0 8px 0 3px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--c) 13%, transparent);
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 24px;
+        vertical-align: 1px;
+        white-space: nowrap;
+      }
+      .who .av {
+        width: 18px;
+        height: 18px;
+        font-size: 9px;
+      }
+      .t {
+        font-family: var(--sans);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-2);
+      }
+
+      /* 10 balance */
+      .bal {
+        display: grid;
+        gap: 10px;
+      }
+      .bal__row {
+        display: grid;
+        grid-template-columns: 70px 1fr 64px;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+      .bal__bar {
+        position: relative;
+        height: 16px;
+      }
+      .bal__bar::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: -6px;
+        bottom: -6px;
+        width: 1px;
+        background: var(--ink-3);
+        opacity: 0.5;
+      }
+      .bal__bar i {
+        position: absolute;
+        top: 3px;
+        height: 10px;
+        border-radius: 5px;
+        background: var(--c);
+      }
+      .bal__val {
+        text-align: right;
+        font-weight: 600;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* tooltip */
+      .tip {
+        position: fixed;
+        z-index: 40;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #2b2825;
+        color: #fff;
+        font-size: 12px;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate(-50%, -100%) translateY(-6px);
+        transition: opacity 0.12s ease;
+      }
+      .tip.is-on {
+        opacity: 1;
+      }
+
+      @media (max-width: 520px) {
+        .stage {
+          padding: 12px;
+        }
+        .now__who {
+          display: none;
+        }
+        .recap {
+          font-size: 17px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="intro wrap">
+      <h1>Who spoke, and when</h1>
+      <p>
+        Ten ways to show talk time for the 32-minute “SAP Replacement - Coordination” meeting, all drawn from the same four
+        people and the same turns as the speaker list in the replica. Drag the time bar to move every timeline at once.
+      </p>
+      <small>Design studies for a hand-built replica of Tato’s wireframe. Not Tato’s product.</small>
+    </header>
+
+    <div class="scrub">
+      <div class="wrap">
+        <button class="play" id="play" type="button" aria-label="Play through the meeting">
+          <svg viewBox="0 0 16 16" id="play-icon"><path d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z" /></svg>
+        </button>
+        <input class="range" id="range" type="range" min="0" max="1944" step="1" value="431" aria-label="Meeting time" />
+        <div class="now"><span id="now-who" class="now__who"></span><span id="now-time">7:11</span></div>
+      </div>
+    </div>
+
+    <main class="grid wrap" id="grid"></main>
+    <div class="tip" id="tip" role="tooltip"></div>
+
+    <script>
+      (function () {
+        // ---------- data: the replica's four speakers, turns given as % of the meeting ----------
+        var T = 1944; // 32:24
+        var PEOPLE = [
+          { id: "robin", name: "Robin Hale", short: "Robin", init: "R", c: "var(--robin)", hex: "#3a8fe4", seg: [[0, 11.8], [23.6, 9.3], [53, 10.6], [80.2, 8.3]] },
+          { id: "iris", name: "Iris Nolan", short: "Iris", init: "I", c: "var(--iris)", hex: "#8b5cf6", seg: [[13.1, 9.6], [40.9, 6.7], [64.5, 9], [88.8, 7.4]] },
+          { id: "paul", name: "Paul Devine", short: "Paul", init: "P", c: "var(--paul)", hex: "#1fa37a", seg: [[34.2, 6.1], [74.1, 5.1]] },
+          { id: "jordan", name: "Jordan Price", short: "Jordan", init: "J", c: "var(--jordan)", hex: "#e0527e", seg: [[48.6, 3.2], [96.8, 3.2]] }
+        ];
+        PEOPLE.forEach(function (p) {
+          p.turns = p.seg.map(function (s) {
+            return { p: p, a: (s[0] / 100) * T, b: ((s[0] + s[1]) / 100) * T };
+          });
+          p.talk = p.turns.reduce(function (n, t) { return n + (t.b - t.a); }, 0);
+        });
+        var TALK = PEOPLE.reduce(function (n, p) { return n + p.talk; }, 0);
+        // rounded shares, as the replica's list shows them (they add up to 99)
+        PEOPLE.forEach(function (p) { p.share = Math.round((p.talk / TALK) * 100); });
+        // drawing width: as wide as the card allows, so labels stay legible on a phone
+        var W = 440;
+        function measure() {
+          return Math.round(Math.min(440, Math.max(270, document.documentElement.clientWidth - 88)));
+        }
+        var TURNS = [];
+        PEOPLE.forEach(function (p) { TURNS = TURNS.concat(p.turns); });
+        TURNS.sort(function (x, y) { return x.a - y.a; });
+
+        function BARS() { return Math.round(W / 4); }
+        function fmt(s) {
+          s = Math.round(s);
+          return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        }
+        function mins(s) {
+          return Math.round(s / 60) + " min";
+        }
+        function speakerAt(t) {
+          for (var i = 0; i < TURNS.length; i++) if (t >= TURNS[i].a && t < TURNS[i].b) return TURNS[i].p;
+          return null;
+        }
+        function spokenBy(p, t) {
+          return p.turns.reduce(function (n, u) { return n + Math.max(0, Math.min(t, u.b) - u.a); }, 0);
+        }
+        function tipFor(u) {
+          return u.p.short + " · " + fmt(u.a) + " to " + fmt(u.b);
+        }
+        function esc(s) {
+          return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+        }
+        function av(p) {
+          return '<span class="av" style="--c:' + p.c + '">' + p.init + "</span>";
+        }
+        function who(p) {
+          return '<span class="who" style="--c:' + p.c + '">' + av(p) + p.short + "</span>";
+        }
+        function legend(withShare) {
+          return '<div class="legend">' + PEOPLE.map(function (p) {
+            return '<span data-p="' + p.id + '" style="--c:' + p.c + '"><i></i>' + p.short + (withShare ? " <b>" + p.share + "%</b>" : "") + "</span>";
+          }).join("") + "</div>";
+        }
+        function lightLegend(root, p) {
+          root.querySelectorAll(".legend [data-p]").forEach(function (n) {
+            n.classList.toggle("is-on", !!p && n.dataset.p === p.id);
+          });
+        }
+        function svg(w, h, body) {
+          return '<svg class="fig" viewBox="0 0 ' + w + " " + h + '" role="img">' + body + "</svg>";
+        }
+
+        // ---------- the studies ----------
+        var STUDIES = [];
+        function study(num, name, idea, html, update, ref) {
+          STUDIES.push({ num: num, name: name, idea: idea, html: html, update: update, ref: ref });
+        }
+
+        // 00 today's lanes, for reference
+        study("Now", "Today’s lanes", "One lane per person, coloured where they spoke, share on the right.", function () {
+          return '<ul class="lanes">' + PEOPLE.map(function (p) {
+            return '<li style="--c:' + p.c + '">' + av(p) + '<span class="lanes__name">' + p.name + '</span><span class="lanes__track">' +
+              p.turns.map(function (u) {
+                return '<i class="seg" data-tip="' + esc(tipFor(u)) + '" style="left:' + (u.a / T) * 100 + "%;width:" + ((u.b - u.a) / T) * 100 + '%"></i>';
+              }).join("") + '</span><span class="lanes__pct">' + p.share + " %</span></li>";
+          }).join("") + "</ul>";
+        }, null, true);
+
+        // 01 one shared track
+        study("01", "The floor", "One bar for the whole meeting. Colour shows who held the floor, so turn-taking reads left to right.", function () {
+          var b = "";
+          b += '<rect x="0" y="6" width="' + W + '" height="30" rx="8" fill="var(--track)"/>';
+          TURNS.forEach(function (u) {
+            var x = (u.a / T) * W, w = ((u.b - u.a) / T) * W;
+            b += '<rect class="seg" data-tip="' + esc(tipFor(u)) + '" x="' + x + '" y="6" width="' + w + '" height="30" rx="5" fill="' + u.p.c + '"/>';
+            if (w > 22) b += '<text x="' + (x + w / 2) + '" y="25" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:11px;pointer-events:none">' + u.p.init + "</text>";
+          });
+          b += '<line class="ph" data-ph x1="0" x2="0" y1="0" y2="42"/>';
+          b += '<text x="0" y="58">0:00</text><text x="' + W + '" y="58" text-anchor="end">32:24</text>';
+          b += '<text x="' + W / 2 + '" y="58" text-anchor="middle">' + TURNS.length + " turns</text>";
+          return svg(W, 62, b) + legend(true);
+        }, function (root, t) {
+          root.querySelector("[data-ph]").setAttribute("transform", "translate(" + (t / T) * W + ",0)");
+          lightLegend(root, speakerAt(t));
+        });
+
+        // 02 running totals
+        study("02", "The race", "Each line climbs while that person talks. Steep means talking, flat means listening, the end is the total.", function () {
+          var H = 190, L = 26, R = 70, B = 20, top = 8;
+          var maxM = 14 * 60;
+          var X = function (t) { return L + (t / T) * (W - L - R); };
+          var Y = function (s) { return H - B - (s / maxM) * (H - B - top); };
+          var b = "";
+          [0, 5, 10].forEach(function (m) {
+            b += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(m * 60) + '" y2="' + Y(m * 60) + '" stroke="var(--line)"/>';
+            b += '<text x="' + (L - 6) + '" y="' + (Y(m * 60) + 4) + '" text-anchor="end">' + m + "m</text>";
+          });
+          [0, 10, 20, 30].forEach(function (m) {
+            b += '<text x="' + X(m * 60) + '" y="' + (H - 4) + '" text-anchor="middle">' + m + ":00</text>";
+          });
+          PEOPLE.forEach(function (p) {
+            var d = "M" + X(0) + "," + Y(0), cum = 0;
+            p.turns.forEach(function (u) {
+              d += " L" + X(u.a) + "," + Y(cum);
+              cum += u.b - u.a;
+              d += " L" + X(u.b) + "," + Y(cum);
+            });
+            d += " L" + X(T) + "," + Y(cum);
+            b += '<path d="' + d + '" fill="none" stroke="' + p.c + '" stroke-width="2.2" stroke-linejoin="round"/>';
+            b += '<text x="' + (X(T) + 6) + '" y="' + (Y(cum) + 4) + '" style="fill:' + p.c + ';font-weight:600">' + p.short + " " + mins(cum) + "</text>";
+          });
+          b += '<g data-ph><line class="ph" x1="0" x2="0" y1="' + top + '" y2="' + (H - B) + '"/></g>';
+          PEOPLE.forEach(function (p) {
+            b += '<circle data-dot="' + p.id + '" r="4" fill="' + p.c + '" stroke="#fff" stroke-width="1.5"/>';
+          });
+          return svg(W, H, b);
+        }, function (root, t) {
+          var H = 190, L = 26, R = 70, B = 20, top = 8, maxM = 14 * 60;
+          var x = L + (t / T) * (W - L - R);
+          root.querySelector("[data-ph]").setAttribute("transform", "translate(" + x + ",0)");
+          PEOPLE.forEach(function (p) {
+            var c = root.querySelector('[data-dot="' + p.id + '"]');
+            c.setAttribute("cx", x);
+            c.setAttribute("cy", H - B - (spokenBy(p, t) / maxM) * (H - B - top));
+          });
+        });
+
+        // 03 clock
+        study("03", "The dial", "The meeting as a clock face. Each ring is a person and the hand sweeps with the recording.", function () {
+          var S = 240, C = S / 2, b = "";
+          var radii = [104, 86, 68, 50];
+          function pt(r, frac) {
+            var a = frac * Math.PI * 2 - Math.PI / 2;
+            return [C + r * Math.cos(a), C + r * Math.sin(a)];
+          }
+          PEOPLE.forEach(function (p, i) {
+            var r = radii[i];
+            b += '<circle cx="' + C + '" cy="' + C + '" r="' + r + '" fill="none" stroke="var(--track)" stroke-width="11"/>';
+            p.turns.forEach(function (u) {
+              var s = pt(r, u.a / T), e = pt(r, u.b / T), big = (u.b - u.a) / T > 0.5 ? 1 : 0;
+              b += '<path class="seg" data-tip="' + esc(tipFor(u)) + '" d="M' + s[0] + "," + s[1] + " A" + r + "," + r + " 0 " + big + " 1 " + e[0] + "," + e[1] +
+                '" fill="none" stroke="' + p.c + '" stroke-width="11" stroke-linecap="round"/>';
+            });
+          });
+          [0, 0.25, 0.5, 0.75].forEach(function (f, i) {
+            var q = pt(118, f);
+            b += '<text x="' + q[0] + '" y="' + (q[1] + 4) + '" text-anchor="middle">' + ["0", "8", "16", "24"][i] + "</text>";
+          });
+          b += '<line data-hand class="ph" x1="' + C + '" y1="' + C + '" x2="' + C + '" y2="' + (C - 112) + '" stroke-linecap="round"/>';
+          b += '<circle cx="' + C + '" cy="' + C + '" r="30" fill="var(--raised)"/>';
+          b += '<text data-ct x="' + C + '" y="' + (C + 2) + '" text-anchor="middle" style="fill:var(--ink);font-size:15px;font-weight:600"></text>';
+          b += '<text data-cw x="' + C + '" y="' + (C + 17) + '" text-anchor="middle" style="font-size:10px"></text>';
+          return '<div class="dial">' + svg(S, S, b) + legend(true) + "</div>";
+        }, function (root, t) {
+          var p = speakerAt(t);
+          root.querySelector("[data-hand]").setAttribute("transform", "rotate(" + (t / T) * 360 + " 120 120)");
+          root.querySelector("[data-ct]").textContent = fmt(t);
+          root.querySelector("[data-cw]").textContent = p ? p.short : "pause";
+          lightLegend(root, p);
+        });
+
+        // 04 hundred dots
+        study("04", "A hundred dots", "Forget the clock: every dot is 1% of the talking, so the split is countable at a glance.", function () {
+          var dots = "";
+          PEOPLE.forEach(function (p) {
+            for (var i = 0; i < p.share; i++) dots += '<i style="--c:' + p.c + '"></i>';
+          });
+          var used = PEOPLE.reduce(function (n, p) { return n + p.share; }, 0);
+          for (var j = used; j < 100; j++) dots += '<i style="--c:var(--track)"></i>';
+          return '<div class="waffle"><div class="waffle__grid">' + dots + '</div><div class="waffle__key">' +
+            PEOPLE.map(function (p) {
+              return '<div style="--c:' + p.c + '"><b>' + p.share + "</b>" + p.short + "</div>";
+            }).join("") + "</div></div>";
+        });
+
+        // 05 minute grid
+        study("05", "Minute by minute", "A cell for every minute, filled by how much of it each person spoke. Busy stretches show up as bands.", function () {
+          var L = 26, rowH = 20, gap = 4, cols = Math.ceil(T / 60), cw = (W - L) / cols, b = "";
+          PEOPLE.forEach(function (p, r) {
+            var y = r * (rowH + gap);
+            b += '<circle cx="9" cy="' + (y + rowH / 2) + '" r="9" fill="' + p.c + '"/>';
+            b += '<text x="9" y="' + (y + rowH / 2 + 3.5) + '" text-anchor="middle" style="fill:#fff;font-size:9px;font-weight:600">' + p.init + "</text>";
+            for (var m = 0; m < cols; m++) {
+              var a = m * 60, z = Math.min(T, a + 60), on = 0;
+              p.turns.forEach(function (u) { on += Math.max(0, Math.min(z, u.b) - Math.max(a, u.a)); });
+              var f = on / (z - a);
+              b += '<rect x="' + (L + m * cw + 1) + '" y="' + y + '" width="' + (cw - 2) + '" height="' + rowH + '" rx="3" fill="var(--track)"/>';
+              if (f > 0) b += '<rect class="seg" data-tip="' + esc(p.short + " · minute " + (m + 1) + " · " + Math.round(f * 100) + "%") + '" x="' + (L + m * cw + 1) + '" y="' + y + '" width="' + (cw - 2) + '" height="' + rowH + '" rx="3" fill="' + p.c + '" fill-opacity="' + (0.25 + 0.75 * f).toFixed(2) + '"/>';
+            }
+          });
+          var H = PEOPLE.length * (rowH + gap);
+          b += '<rect data-col x="0" y="-3" width="' + cw + '" height="' + (H + 2) + '" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.5"/>';
+          [0, 10, 20, 30].forEach(function (m) {
+            b += '<text x="' + (L + m * cw + cw / 2) + '" y="' + (H + 12) + '" text-anchor="middle">' + m + "</text>";
+          });
+          return svg(W, H + 16, b);
+        }, function (root, t) {
+          var L = 26, cols = Math.ceil(T / 60), cw = (W - L) / cols;
+          root.querySelector("[data-col]").setAttribute("x", L + Math.min(cols - 1, Math.floor(t / 60)) * cw);
+        });
+
+        // 06 voice print
+        study("06", "Voice print", "The recording’s waveform, tinted by speaker. It doubles as the scrubber, so you can jump to whoever you want to hear.", function () {
+          var H = 80, n = BARS(), bw = W / n, b = "";
+          for (var i = 0; i < n; i++) {
+            var t = ((i + 0.5) / n) * T, p = speakerAt(t);
+            var noise = (Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1) * 0.6 + (Math.abs(Math.sin(i * 3.1) ) * 0.4);
+            var h = p ? 14 + noise * (H - 22) : 4;
+            b += '<rect class="seg"' + (p ? ' data-tip="' + esc(p.short + " · " + fmt(t)) + '"' : "") + ' data-bar="' + i + '" x="' + (i * bw + 0.6) + '" y="' + (H / 2 - h / 2) + '" width="' + (bw - 1.2) + '" height="' + h + '" rx="1.2" fill="' + (p ? p.c : "var(--ink-3)") + '"/>';
+          }
+          return svg(W, H, b) + '<div class="legend">' + PEOPLE.map(function (p) {
+            return '<span data-p="' + p.id + '" style="--c:' + p.c + '"><i></i>' + p.short + "</span>";
+          }).join("") + '<span class="muted" data-vt style="margin-left:auto"></span></div>';
+        }, function (root, t) {
+          var n = BARS();
+          root.querySelectorAll("[data-bar]").forEach(function (r) {
+            r.setAttribute("opacity", (+r.dataset.bar + 0.5) / n * T <= t ? 1 : 0.3);
+          });
+          root.querySelector("[data-vt]").textContent = fmt(t) + " / " + fmt(T);
+          lightLegend(root, speakerAt(t));
+        }, false);
+
+        // 07 weight and centre
+        study("07", "Weight and centre", "Bubble size is how much someone said. Its position is the moment their talking centred on, and the line spans their first to last word.", function () {
+          var H = 172, ys = [30, 80, 122, 154], b = "";
+          [0, 0.25, 0.5, 0.75, 1].forEach(function (f) {
+            b += '<line x1="' + f * W + '" x2="' + f * W + '" y1="4" y2="' + (H - 4) + '" stroke="var(--line)" stroke-dasharray="2 4"/>';
+          });
+          PEOPLE.forEach(function (p, i) {
+            var y = ys[i], first = p.turns[0].a, last = p.turns[p.turns.length - 1].b;
+            var cen = p.turns.reduce(function (n, u) { return n + ((u.a + u.b) / 2) * (u.b - u.a); }, 0) / p.talk;
+            var r = Math.sqrt(p.share) * 3.3, cx = (cen / T) * W;
+            b += '<line x1="' + (first / T) * W + '" x2="' + (last / T) * W + '" y1="' + y + '" y2="' + y + '" stroke="' + p.c + '" stroke-opacity=".35" stroke-width="2"/>';
+            p.turns.forEach(function (u) {
+              b += '<rect class="seg" data-tip="' + esc(tipFor(u)) + '" x="' + (u.a / T) * W + '" y="' + (y - 3) + '" width="' + ((u.b - u.a) / T) * W + '" height="6" rx="3" fill="' + p.c + '" fill-opacity=".55"/>';
+            });
+            b += '<circle data-tip="' + esc(p.short + " · " + p.share + "% · centred on " + fmt(cen)) + '" class="seg" cx="' + cx + '" cy="' + y + '" r="' + r + '" fill="' + p.c + '"/>';
+            if (r > 14) b += '<text x="' + cx + '" y="' + (y + 4) + '" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:11px;pointer-events:none">' + p.share + "%</text>";
+            else b += '<text class="halo" x="' + (cx + r + 5) + '" y="' + (y + 4) + '" style="fill:' + p.c + ';font-weight:600">' + p.short + " " + p.share + "%</text>";
+            if (r > 14) b += '<text class="halo" x="' + (cx + r + 6) + '" y="' + (y + 4) + '" style="fill:' + p.c + ';font-weight:600">' + p.short + "</text>";
+          });
+          b += '<line data-ph class="ph" x1="0" x2="0" y1="0" y2="' + H + '"/>';
+          return svg(W, H, b);
+        }, function (root, t) {
+          root.querySelector("[data-ph]").setAttribute("transform", "translate(" + (t / T) * W + ",0)");
+        });
+
+        // 08 recap in words
+        study("08", "The recap", "No chart at all: a few sentences that say what the shape of the conversation was, and who to follow up with.", function () {
+          var byShare = PEOPLE.slice().sort(function (a, b) { return b.share - a.share; });
+          var top2 = byShare[0], second = byShare[1], quiet = byShare[byShare.length - 1];
+          var first = TURNS[0].p, last = TURNS[TURNS.length - 1].p;
+          var pairs = {};
+          for (var i = 1; i < TURNS.length; i++) {
+            var k = TURNS[i].p.id + ">" + TURNS[i - 1].p.id;
+            pairs[k] = (pairs[k] || 0) + 1;
+          }
+          var best = Object.keys(pairs).sort(function (a, b) { return pairs[b] - pairs[a]; })[0].split(">");
+          var find = function (id) { return PEOPLE.filter(function (p) { return p.id === id; })[0]; };
+          var s = "";
+          s += who(top2) + " and " + who(second) + " did " + (top2.share + second.share) + "% of the talking. ";
+          s += who(first) + " opened" + (last === first ? " and closed the meeting. " : " and " + who(last) + " had the last word. ");
+          s += who(find(best[0])) + " picked up right after " + who(find(best[1])) + " " + pairs[best.join(">")] + " times. ";
+          s += who(quiet) + " spoke " + quiet.turns.length + " times for about " + mins(quiet.talk) + ", at " +
+            quiet.turns.map(function (u) { return '<span class="t">' + fmt(u.a) + "</span>"; }).join(" and ") + ".";
+          return '<p class="recap">' + s + "</p>";
+        });
+
+        // 09 hand-offs
+        study("09", "Hand-offs", "Who answered whom. Each arc is a change of speaker between two people; thicker arcs mean more back and forth.", function () {
+          var H = 170, base = 128, b = "";
+          var xs = {}, order = ["paul", "robin", "iris", "jordan"];
+          order.forEach(function (id, i) { xs[id] = 40 + (i * (W - 80)) / 3; });
+          var counts = {};
+          for (var i = 1; i < TURNS.length; i++) {
+            var k = [TURNS[i - 1].p.id, TURNS[i].p.id].sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); }).join("|");
+            counts[k] = (counts[k] || 0) + 1;
+          }
+          Object.keys(counts).forEach(function (k) {
+            var ab = k.split("|"), x1 = xs[ab[0]], x2 = xs[ab[1]], h = Math.abs(x2 - x1) * 0.42, mx = (x1 + x2) / 2;
+            b += '<path d="M' + x1 + "," + (base - 18) + " Q" + mx + "," + (base - 18 - h * 1.6) + " " + x2 + "," + (base - 18) + '" fill="none" stroke="var(--ink-2)" stroke-opacity=".55" stroke-width="' + (counts[k] * 1.6) + '" stroke-linecap="round"/>';
+            b += '<circle cx="' + mx + '" cy="' + (base - 18 - h * 0.8) + '" r="9" fill="var(--raised)" stroke="var(--line)"/>';
+            b += '<text x="' + mx + '" y="' + (base - 18 - h * 0.8 + 4) + '" text-anchor="middle" style="fill:var(--ink);font-weight:600">' + counts[k] + "</text>";
+          });
+          PEOPLE.forEach(function (p) {
+            var r = 8 + p.share * 0.3, x = xs[p.id];
+            b += '<circle data-tip="' + esc(p.short + " · " + p.turns.length + " turns") + '" class="seg" cx="' + x + '" cy="' + base + '" r="' + r + '" fill="' + p.c + '"/>';
+            b += '<text x="' + x + '" y="' + (base + 4) + '" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:12px;pointer-events:none">' + p.init + "</text>";
+            b += '<text x="' + x + '" y="' + (base + 38) + '" text-anchor="middle" style="fill:var(--ink-2);font-size:12px">' + p.short + "</text>";
+          });
+          return svg(W, H, b);
+        });
+
+        // 10 fair share
+        study("10", "Airtime balance", "Measured against an even split (25% each, the centre line), so it’s clear who dominated and who barely got in.", function () {
+          var even = 100 / PEOPLE.length;
+          return '<div class="bal">' + PEOPLE.map(function (p) {
+            var d = p.share - even, w = (Math.abs(d) / even) * 50;
+            var left = d >= 0 ? 50 : 50 - w;
+            return '<div class="bal__row" style="--c:' + p.c + '"><span>' + p.short + '</span><span class="bal__bar"><i style="left:' + left + "%;width:" + w + '%"></i></span><span class="bal__val">' + (d >= 0 ? "+" : "−") + Math.round(Math.abs(d)) + " pts</span></div>";
+          }).join("") + '</div><p class="muted" style="margin:12px 0 0">Points above or below a quarter of the talking.</p>';
+        });
+
+        // ---------- render ----------
+        var grid = document.getElementById("grid");
+        W = measure();
+        STUDIES.forEach(function (s) {
+          var el = document.createElement("section");
+          el.className = "study" + (s.ref ? " study--ref" : "");
+          el.innerHTML = '<div class="study__head"><span class="study__num">' + s.num + '</span><div><h2 class="study__name">' + s.name +
+            '</h2><p class="study__idea">' + s.idea + '</p></div></div><div class="stage">' + s.html() + "</div>";
+          grid.appendChild(el);
+          s.el = el;
+        });
+
+        var range = document.getElementById("range");
+        var nowTime = document.getElementById("now-time");
+        var nowWho = document.getElementById("now-who");
+        function setTime(t) {
+          t = Math.max(0, Math.min(T, t));
+          range.value = Math.round(t);
+          nowTime.textContent = fmt(t);
+          var p = speakerAt(t);
+          nowWho.textContent = p ? p.short + " speaking" : "pause";
+          STUDIES.forEach(function (s) { if (s.update) s.update(s.el, t); });
+        }
+        range.addEventListener("input", function () { stop(); setTime(+range.value); });
+
+        // play through the meeting in about 24 seconds
+        var playing = false, raf = 0, last = 0;
+        var playBtn = document.getElementById("play"), playIcon = document.getElementById("play-icon");
+        var PLAY = '<path d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z" />';
+        var PAUSE = '<rect x="3" y="2" width="3.5" height="12" rx="1" /><rect x="9.5" y="2" width="3.5" height="12" rx="1" />';
+        function tick(now) {
+          if (!playing) return;
+          var dt = last ? (now - last) / 1000 : 0;
+          last = now;
+          var t = +range.value + dt * (T / 24);
+          if (t >= T) { setTime(T); stop(); return; }
+          setTime(t);
+          raf = requestAnimationFrame(tick);
+        }
+        function stop() {
+          playing = false;
+          cancelAnimationFrame(raf);
+          playIcon.innerHTML = PLAY;
+          playBtn.setAttribute("aria-label", "Play through the meeting");
+        }
+        playBtn.addEventListener("click", function () {
+          if (playing) return stop();
+          if (+range.value >= T) setTime(0);
+          playing = true;
+          last = 0;
+          playIcon.innerHTML = PAUSE;
+          playBtn.setAttribute("aria-label", "Pause");
+          raf = requestAnimationFrame(tick);
+        });
+
+        // jump the meeting time by tapping a turn in any study
+        grid.addEventListener("click", function (e) {
+          var seg = e.target.closest("[data-tip]");
+          if (!seg) return;
+          var m = /(\d+):(\d\d) to/.exec(seg.getAttribute("data-tip")) || /· (\d+):(\d\d)$/.exec(seg.getAttribute("data-tip"));
+          if (m) { stop(); setTime(+m[1] * 60 + +m[2]); }
+        });
+
+        // tooltip
+        var tip = document.getElementById("tip");
+        function showTip(e) {
+          var n = e.target.closest && e.target.closest("[data-tip]");
+          if (!n) return tip.classList.remove("is-on");
+          tip.textContent = n.getAttribute("data-tip");
+          var r = n.getBoundingClientRect();
+          var x = Math.min(window.innerWidth - tip.offsetWidth / 2 - 8, Math.max(tip.offsetWidth / 2 + 8, r.left + r.width / 2));
+          tip.style.left = x + "px";
+          tip.style.top = r.top + "px";
+          tip.classList.add("is-on");
+        }
+        document.addEventListener("pointerover", showTip);
+        document.addEventListener("pointerdown", showTip);
+        document.addEventListener("scroll", function () { tip.classList.remove("is-on"); }, { passive: true });
+
+        setTime(431);
+
+        var resizeTimer;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            var w = measure();
+            if (w === W) return;
+            W = w;
+            STUDIES.forEach(function (s) { s.el.querySelector(".stage").innerHTML = s.html(); });
+            setTime(+range.value);
+          }, 150);
+        });
+      })();
+    </script>
+  </body>
+</html>
