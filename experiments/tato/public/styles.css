@@ -21,6 +21,7 @@
   --orange: #fb5a1a;
   --orange-soft: #f9dccf;
   --avatar-dark: #3f3b3b;
+  --hover-wash: rgba(60, 40, 30, 0.08);
 
   --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --serif: "Fraunces", ui-serif, Georgia, serif;
@@ -308,7 +309,7 @@ h3 {
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--person, var(--blue));
   color: #fff;
   font-size: 9.5px;
   font-weight: 500;
@@ -442,7 +443,7 @@ h3 {
   top: 0;
   bottom: 0;
   border-radius: 6px;
-  background: var(--blue);
+  background: var(--person, var(--blue));
 }
 .speakers__pct {
   width: 40px;
@@ -693,4 +694,172 @@ h3 {
   width: 1px;
   height: 12px;
   background: var(--line-strong);
+}
+
+/* ---------- people ---------- */
+.p-robin { --person: #3a8fe4; }
+.p-iris { --person: #8b5cf6; }
+.p-paul { --person: #1fa37a; }
+.p-jordan { --person: #e0527e; }
+
+/* ---------- interaction ---------- */
+.rail .ico,
+.rail__org,
+.icon-btn,
+.share,
+.chip,
+.meta__edit,
+.stack .av,
+.thumb,
+.progress,
+.round,
+.speakers li,
+.skill,
+.tab,
+.kebab,
+.select,
+.group__head,
+.row,
+.btns > .ico,
+.owner,
+.row .av,
+.target,
+.bars,
+.status {
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+}
+
+/* rail */
+/* icon-only hits get a soft square behind them, drawn with a shadow so layout never shifts */
+.rail .ico:hover,
+.kebab:hover,
+.meta__edit:hover {
+  border-radius: 2px;
+  background: var(--hover-wash);
+  box-shadow: 0 0 0 5px var(--hover-wash);
+  color: var(--ink);
+}
+.rail__org:hover {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* meeting header */
+.share {
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.share:hover {
+  background: rgba(60, 40, 30, 0.06);
+  color: var(--ink);
+}
+.share:hover .ico { color: var(--ink); }
+.icon-btn:hover,
+.round:hover,
+.select:hover {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 0 0 1px rgba(60, 40, 30, 0.12), 0 2px 6px rgba(60, 40, 30, 0.12);
+}
+.icon-btn:active,
+.round:active,
+.select:active,
+.btns > .ico:active {
+  transform: scale(0.95);
+}
+
+/* meta */
+.chip:hover {
+  background: #e0dcd7;
+  color: var(--ink);
+}
+.stack .av {
+  position: relative;
+}
+.stack .av:hover {
+  z-index: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 2px var(--card), 0 3px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* player */
+.thumb:hover { opacity: 0.92; }
+.progress:hover {
+  transform: scaleY(1.6);
+}
+.progress:hover span { background: var(--ink); }
+.round--lg:hover { transform: scale(1.04); }
+.round--lg:active { transform: scale(0.96); }
+
+.speakers li {
+  margin: 0 -4px;
+  padding: 0 4px;
+  border-radius: 8px;
+}
+.speakers li:hover {
+  background: rgba(60, 40, 30, 0.05);
+}
+.speakers li:hover .speakers__name,
+.speakers li:hover .speakers__pct {
+  color: var(--ink);
+}
+.speakers li:hover .track i {
+  filter: brightness(1.08) saturate(1.1);
+}
+
+/* skills */
+.skill:hover {
+  background: #e4e0dc;
+}
+.skill:hover .skill__name { color: var(--ink); }
+
+/* tabs */
+.tab:not(.is-active):hover {
+  background: rgba(60, 40, 30, 0.06);
+  color: var(--ink);
+}
+.select:hover .ico { color: var(--ink-2); }
+
+/* RAID groups */
+.group__head:hover {
+  background: rgba(60, 40, 30, 0.03);
+}
+.group__head:hover .caret { border-top-color: var(--ink); }
+
+.row:hover {
+  background: rgba(60, 40, 30, 0.04);
+}
+.row:hover .tag { background: #e3dfda; }
+.status:hover {
+  transform: scale(1.12);
+}
+.status--todo:hover {
+  border-color: #9e9993;
+}
+.owner:hover {
+  background: #e0dcd7;
+  color: var(--ink-2);
+}
+.row .av:hover,
+.target:hover,
+.bars:hover {
+  transform: scale(1.12);
+}
+
+.btns > .ico { border-radius: 50%; }
+.btns > .btns__x:hover {
+  color: #d9452b;
+  background: rgba(217, 69, 43, 0.1);
+  box-shadow: 0 0 0 4px rgba(217, 69, 43, 0.1);
+}
+.btns > .ico--14:hover {
+  color: var(--orange);
+  background: rgba(251, 90, 26, 0.1);
+  box-shadow: 0 0 0 3px rgba(251, 90, 26, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }

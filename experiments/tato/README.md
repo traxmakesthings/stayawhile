@@ -17,4 +17,5 @@ Tato's homepage shows its workspace (a meeting record beside its RAID log) as a 
 - Measured against tato.co at a 1440px-wide viewport. The mockup is clipped at the bottom the way the original hero clips it (`.clip` height).
 - Everything is redrawn here: no files are loaded from tato.co. Icons are inline SVGs in the Lucide style.
 - The video thumbnail is a stand-in grid of neutral silhouettes, because the original uses stock photos of people.
+- Interactive layer (not in the original): hover states on the rail, header buttons, chips, avatars, player controls, speaker rows, skills, tabs, RAID group headers and rows, and the row buttons. Each person has their own colour (Robin blue, Iris violet, Paul green, Jordan pink), used on their avatars and speaker bars.
 - Fonts are close matches from Google Fonts (Inter for UI text, Fraunces for the meeting title), since Tato's own font files aren't reused.
