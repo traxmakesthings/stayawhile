@@ -23,6 +23,4 @@ experiments/<slug>/  →  <slug>.domain.com
 
 | Slug | Subdomain | Status |
 |---|---|---|
-| | | |
-
-_No experiments yet. Add a row whenever you create one._
+| `tato` | `tato.domain.com` | in progress |
