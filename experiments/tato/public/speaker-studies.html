@@ -99,7 +99,7 @@
 <body>
   <header class="intro wrap">
     <h1>The floor, shared</h1>
-    <p>One timeline for the 32-minute “SAP Replacement - Coordination” call with seven people. Colours now blend from one speaker into the next, and cross-talk shows as a mix of the voices involved, marked by the ticks above. Below are three ways to show who is on the call. Drag the time bar to move all three.</p>
+    <p>One timeline for the 32-minute “SAP Replacement - Coordination” call with seven people. Colours now blend from one speaker into the next, and cross-talk shows as a mix of the voices involved. Below are three ways to show who is on the call. Drag the time bar to move all three.</p>
     <small>Design studies for a hand-built replica of Tato’s wireframe. Not Tato’s product.</small>
   </header>
 
@@ -185,14 +185,14 @@
     var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
     cv.width = w; cv.height = h;
     var ctx = cv.getContext("2d"), img = ctx.createImageData(w, 1);
-    // blur window: about 18 seconds either side, so turns melt into each other but long turns hold their colour
-    var R = 18;
+    // blur window: about 90 seconds either side, so speakers wash into one another
+    var R = 90;
     for (var x = 0; x < w; x++) {
       var t = (x / w) * T, acc = [0, 0, 0], wt = 0;
       for (var d = -R; d <= R; d++) {
         var tt = Math.round(t + d);
         if (tt < 0 || tt > T) continue;
-        var g = Math.exp(-(d * d) / (2 * (R / 2.2) * (R / 2.2)));
+        var g = Math.exp(-(d * d) / (2 * (R / 2.4) * (R / 2.4)));
         var c = COLS[tt];
         acc[0] += c[0] * g; acc[1] += c[1] * g; acc[2] += c[2] * g; wt += g;
       }
@@ -208,7 +208,7 @@
     var ticks = OVERS.map(function (o) {
       return '<i class="' + (o.n > 2 ? "is-3" : "") + '" data-tip="' + esc(names(o.ppl) + " at once · " + fmt(o.a) + " to " + fmt(o.b)) + '" style="left:' + pct(o.a / T) + ";width:" + pct((o.b - o.a) / T) + '"></i>';
     }).join("");
-    return '<div class="floor">' + (extraTop || "") + '<div class="floor__ticks">' + ticks + '</div><div class="floor__bar" data-bar><canvas></canvas></div>' +
+    return '<div class="floor">' + (extraTop || "") + '<div class="floor__bar" data-bar><canvas></canvas></div>' +
       '<div class="floor__axis"><span>0:00</span><span>' + TURNS.length + " turns · " + fmt(OVER) + ' of cross-talk</span><span>32:24</span></div><div class="floor__ph" data-ph></div></div>';
   }
 
