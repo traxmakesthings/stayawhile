@@ -12,7 +12,7 @@
       rel="stylesheet"
     />
     <style>
-      /* Nine studies of the replica's speaker list, for a seven-person call where people talk over each other: who talked, how much, and when.
+      /* One gradient timeline of a seven-person call with cross-talk, and three ways to show its participants: who talked, how much, and when.
          Layout: a sticky meeting-time scrubber, then a grid of study cards (one column on phones).
          One deliberate light look, taken from the replica's paper tones and people colours. */
       :root {
@@ -66,6 +66,10 @@
       }
 
       /* intro */
+      .intro--narrow,
+      .scrub .wrap {
+        max-width: 792px;
+      }
       .intro {
         padding-block: 28px 18px;
       }
@@ -154,7 +158,8 @@
       /* grid of studies */
       .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+        grid-template-columns: minmax(0, 760px);
+        justify-content: center;
         gap: 16px;
         padding-block: 18px 48px;
       }
@@ -277,267 +282,178 @@
         opacity: 0.8;
       }
 
-      /* 00 today */
-      .lanes li {
+      /* the gradient floor */
+      .hit {
+        cursor: pointer;
+      }
+
+      /* A: chips */
+      .chips {
         display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 14px;
+      }
+      .chip {
+        display: inline-flex;
         align-items: center;
+        gap: 6px;
         height: 28px;
-        list-style: none;
-      }
-      .lanes {
-        margin: 0;
-        padding: 0;
-      }
-      .lanes__name {
-        width: 92px;
-        padding-left: 10px;
+        padding: 0 10px 0 4px;
+        border-radius: 999px;
+        background: var(--well);
+        box-shadow: inset 0 0 0 1px var(--line);
         font-size: 13px;
         color: var(--ink-2);
+        transition: background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
       }
-      .lanes__track {
+      .chip b {
+        font-weight: 600;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .chip.is-on {
+        background: color-mix(in srgb, var(--c) 14%, var(--raised));
+        box-shadow: inset 0 0 0 1.5px var(--c);
+        color: var(--ink);
+      }
+      .chip.is-on b {
+        color: var(--ink);
+      }
+
+      /* B: faces on the playhead */
+      .ride {
         position: relative;
-        flex: 1;
-        height: 7px;
-        border-radius: 7px;
-        background: var(--track);
+        padding-top: 36px;
       }
-      .lanes__track i {
+      .ride__tag {
         position: absolute;
         top: 0;
-        bottom: 0;
-        border-radius: 6px;
-        background: var(--c);
+        left: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 10px 0 4px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
       }
-      .lanes__track i {
-        min-width: 2px;
+      .ride__tag.is-x {
+        background: #3a3530;
       }
-      .lanes__x {
-        margin-top: 6px;
-        border-top: 1px dashed var(--line);
-        padding-top: 6px;
-        height: 34px !important;
+      .ride__avs {
+        display: inline-flex;
       }
-      .av--x {
-        font-size: 8.5px;
-        letter-spacing: -0.02em;
+      .ride__avs .av {
+        box-shadow: 0 0 0 2px var(--ink);
       }
-      .lanes__pct {
-        width: 40px;
-        text-align: right;
+      .ride__avs .av + .av {
+        margin-left: -5px;
+      }
+      .ride__quiet {
+        padding-left: 6px;
+        color: rgba(255, 255, 255, 0.7);
+      }
+      .pile {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .pile__faces {
+        display: inline-flex;
+      }
+      .pile__face {
+        display: inline-flex;
+        border-radius: 50%;
+        transition: transform 0.15s ease;
+      }
+      .pile__face + .pile__face {
+        margin-left: -3px;
+      }
+      .pile__face .av {
+        width: 26px;
+        height: 26px;
+        font-size: 11px;
+        box-shadow: 0 0 0 2px var(--raised);
+      }
+      .pile__face.is-on {
+        transform: translateY(-3px);
+      }
+      .pile__face.is-on .av {
+        box-shadow: 0 0 0 2px var(--raised), 0 0 0 3.5px var(--c);
+      }
+      .pile__more .av {
+        --c: #d9d4ce;
+        color: var(--ink-2);
+        cursor: pointer;
+      }
+      .pile__note {
         font-size: 12.5px;
         color: var(--ink-3);
       }
 
-      .now__who.is-x {
-        color: var(--ink);
-        font-weight: 500;
-      }
-      .legend .is-on i {
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent);
-      }
-      /* stripes: said while someone else was talking */
-      .is-over {
-        background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.6) 0 1.5px, transparent 1.5px 4px);
-      }
-
-      /* 03 roster */
-      .roster {
-        display: grid;
-        gap: 4px;
-      }
-      .roster__row {
-        display: grid;
-        grid-template-columns: 20px minmax(84px, 112px) 1fr 34px;
-        align-items: center;
-        gap: 10px;
-        padding: 4px 6px;
-        margin: 0 -6px;
-        border-radius: 8px;
-        transition: background-color 0.15s ease;
-      }
-      .roster__row.is-on {
-        background: color-mix(in srgb, var(--c) 9%, transparent);
-      }
-      .roster__who {
-        min-width: 0;
-        display: grid;
-        line-height: 1.25;
-      }
-      .roster__who span {
-        font-size: 13px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .roster__row.is-on .roster__who span {
-        font-weight: 600;
-      }
-      .roster__who small {
-        font-size: 11.5px;
-        color: var(--ink-3);
-        font-variant-numeric: tabular-nums;
-      }
-      .roster__strip {
-        position: relative;
-        height: 12px;
-        border-radius: 4px;
-        background: var(--track);
-        overflow: hidden;
-      }
-      .roster__strip i {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        min-width: 1.5px;
-        background-color: var(--c);
-      }
-      .roster__strip b {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        width: 1.5px;
-        margin-left: -0.75px;
-        background: var(--ink);
-      }
-      .roster__pct {
-        text-align: right;
-        font-size: 13px;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-      }
-
-      /* 04 dots */
-      .waffle {
+      /* C: pick a person */
+      .pick {
         display: flex;
-        align-items: center;
-        gap: 18px;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 14px;
       }
-      .waffle__grid {
-        flex: 0 1 190px;
-        display: grid;
-        grid-template-columns: repeat(10, 1fr);
-        gap: 4px;
-      }
-      .waffle__grid i {
-        aspect-ratio: 1;
-        border-radius: 50%;
-        background: var(--c);
-      }
-      .waffle__grid i.is-over {
-        background: transparent;
-        box-shadow: inset 0 0 0 2px var(--c);
-      }
-      .waffle__key {
-        display: grid;
-        gap: 4px;
-      }
-      .waffle__key div {
-        display: flex;
-        align-items: baseline;
-        gap: 8px;
-        font-size: 13px;
-        color: var(--ink-2);
-      }
-      .waffle__key b {
-        min-width: 28px;
-        font-size: 17px;
-        font-weight: 600;
-        color: var(--c);
-        font-variant-numeric: tabular-nums;
-      }
-
-      /* 08 recap */
-      .recap {
-        margin: 0;
-        font-family: var(--serif);
-        font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 24;
-        font-size: 18px;
-        line-height: 1.6;
-        text-wrap: pretty;
-      }
-      .who {
+      .pick__btn {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 0 8px 0 3px;
+        gap: 6px;
+        height: 30px;
+        padding: 0 11px 0 5px;
+        border: 0;
         border-radius: 999px;
-        background: color-mix(in srgb, var(--c) 13%, transparent);
-        font-family: var(--sans);
-        font-size: 14px;
-        font-weight: 500;
-        line-height: 24px;
-        vertical-align: 1px;
-        white-space: nowrap;
-      }
-      .who .av {
-        width: 18px;
-        height: 18px;
-        font-size: 9px;
-      }
-      .t {
-        font-family: var(--sans);
-        font-size: 14px;
-        font-variant-numeric: tabular-nums;
+        background: transparent;
+        box-shadow: inset 0 0 0 1px var(--line);
+        font: 500 13px var(--sans);
         color: var(--ink-2);
+        cursor: pointer;
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
       }
-
-      /* 09 fair share */
-      .fair {
-        display: grid;
-        gap: 9px;
-      }
-      .fair__row {
-        display: grid;
-        grid-template-columns: 54px 1fr 66px;
-        align-items: center;
-        gap: 10px;
-        font-size: 13px;
-        color: var(--ink-2);
-      }
-      .fair__row.is-on {
-        color: var(--ink);
-        font-weight: 600;
-      }
-      .fair__bar {
-        position: relative;
-        height: 12px;
-        border-radius: 4px;
+      .pick__btn:hover {
         background: var(--well);
       }
-      .fair__bar::before {
-        content: "";
-        position: absolute;
-        left: var(--even);
-        top: -5px;
-        bottom: -5px;
-        width: 1px;
-        background: var(--ink-3);
-        z-index: 1;
+      .pick__btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
       }
-      .fair__bar i {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        border-radius: 4px 0 0 4px;
-        background-color: var(--c);
+      .pick__btn.is-on .av {
+        box-shadow: 0 0 0 2px var(--raised), 0 0 0 3.5px var(--c);
       }
-      .fair__bar i.is-over {
-        border-radius: 0 4px 4px 0;
-      }
-      .fair__val {
-        text-align: right;
-        font-weight: 600;
+      .pick__btn.is-sel {
+        background: color-mix(in srgb, var(--c) 14%, var(--raised));
+        box-shadow: inset 0 0 0 1.5px var(--c);
         color: var(--ink);
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+        gap: 10px 16px;
+        margin: 14px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      .stats dt {
+        font-size: 12px;
+        color: var(--ink-3);
+      }
+      .stats dd {
+        margin: 2px 0 0;
+        font-size: 18px;
+        font-weight: 600;
         font-variant-numeric: tabular-nums;
       }
-      .fair__val small {
-        display: inline-block;
-        min-width: 26px;
-        margin-left: 4px;
-        font-size: 11.5px;
-        font-weight: 400;
-        color: var(--ink-3);
+      .stats div:first-child dd {
+        color: var(--c);
       }
 
       /* tooltip */
@@ -578,12 +494,12 @@
     </style>
   </head>
   <body>
-    <header class="intro wrap">
-      <h1>Who spoke, and when</h1>
+    <header class="intro wrap intro--narrow">
+      <h1>The floor, shared</h1>
       <p>
-        Nine ways to show talk time for the 32-minute “SAP Replacement - Coordination” meeting with all seven invitees, including
-        the stretches where people talk over each other. Split bars, stripes and hollow dots all mean the same thing: someone
-        else was talking too. Drag the time bar to move every timeline at once.
+        One timeline for the 32-minute “SAP Replacement - Coordination” call with all seven invitees. Colours melt into each
+        other as the floor passes from person to person, and ticks above the bar mark where people talked over each other.
+        Below are three ways to show who’s in the call. Drag the time bar to move all three at once.
       </p>
       <small>Design studies for a hand-built replica of Tato’s wireframe. Not Tato’s product.</small>
     </header>
@@ -676,7 +592,7 @@
         // drawing width: as wide as the card allows, so labels stay legible on a phone
         var W = 440;
         function measure() {
-          return Math.round(Math.min(440, Math.max(270, document.documentElement.clientWidth - 88)));
+          return Math.round(Math.min(680, Math.max(270, document.documentElement.clientWidth - 92)));
         }
         function BARS() { return Math.round(W / 4); }
         function fmt(s) {
@@ -709,6 +625,7 @@
           return names(o.ppl) + " at once · " + fmt(o.a) + " to " + fmt(o.b);
         }
         function segTip(s, p) {
+          if (!s.on.length) return "Pause · " + fmt(s.a);
           return s.on.length > 1 ? overTip(overAt((s.a + s.b) / 2)) : tipFor(turnAt(p, (s.a + s.b) / 2));
         }
         function esc(s) {
@@ -735,265 +652,102 @@
         }
         function pct(x) { return x * 100 + "%"; }
 
-        // ---------- the studies ----------
+        // ---------- the studies: one gradient floor, three ways to show who's in it ----------
+        var HEX = { robin: "#3a8fe4", iris: "#8b5cf6", paul: "#1fa37a", simon: "#d4930f", jordan: "#e0527e", amelia: "#0ea5bd", maya: "#a8572e" };
+        function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+        function mix(list) {
+          if (!list.length) return "#e9e5e0";
+          var c = [0, 0, 0];
+          list.forEach(function (p) { rgb(HEX[p.id]).forEach(function (v, i) { c[i] += v / list.length; }); });
+          return "#" + c.map(function (v) { return Math.round(v).toString(16).padStart(2, "0"); }).join("");
+        }
+        var RANKED = PEOPLE.slice().sort(function (x, y) { return y.talk - x.talk; });
         var STUDIES = [];
-        function study(num, name, idea, html, update, ref) {
-          STUDIES.push({ num: num, name: name, idea: idea, html: html, update: update, ref: ref });
+        function study(num, name, idea, html, update) {
+          STUDIES.push({ num: num, name: name, idea: idea, html: html, update: update });
         }
 
-        // 00 today's lanes, for reference
-        study("Now", "Today’s lanes", "The replica’s list stretched to all seven people. Overlap only shows if you compare lanes, so a last row marks it.", function () {
-          return '<ul class="lanes">' + PEOPLE.map(function (p) {
-            return '<li style="--c:' + p.c + '">' + av(p) + '<span class="lanes__name">' + p.name + '</span><span class="lanes__track">' +
-              p.turns.map(function (u) {
-                return '<i class="seg" data-tip="' + esc(tipFor(u)) + '" style="left:' + pct(u.a / T) + ";width:" + pct((u.b - u.a) / T) + '"></i>';
-              }).join("") + '</span><span class="lanes__pct">' + p.share + " %</span></li>";
-          }).join("") + '<li class="lanes__x" style="--c:var(--ink)"><span class="av av--x">2+</span><span class="lanes__name">At once</span><span class="lanes__track">' +
-            OVERS.map(function (o) {
-              return '<i class="seg" data-tip="' + esc(overTip(o)) + '" style="left:' + pct(o.a / T) + ";width:" + pct((o.b - o.a) / T) + '"></i>';
-            }).join("") + '</span><span class="lanes__pct">' + Math.round((OVER / T) * 100) + " %</span></li></ul>";
-        }, null, true);
-
-        // 01 one shared track that splits when people overlap
-        study("01", "The floor, shared", "One bar for the whole meeting. When two or three people talk at once, the bar splits between them, and a tick above marks the cross-talk.", function () {
-          var y0 = 10, H = 30, b = "";
-          b += '<defs><clipPath id="floor-clip"><rect x="0" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="8"/></clipPath></defs>';
-          b += '<rect x="0" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="8" fill="var(--track)"/><g clip-path="url(#floor-clip)">';
-          SEGS.forEach(function (s) {
-            var x = (s.a / T) * W, w = Math.max(0.8, ((s.b - s.a) / T) * W), n = s.on.length;
-            s.on.forEach(function (p, k) {
-              b += '<rect class="seg" data-tip="' + esc(segTip(s, p)) + '" x="' + x + '" y="' + (y0 + (k * H) / n) + '" width="' + w + '" height="' + H / n + '" fill="' + p.c + '"/>';
+        // the shared timeline: colours melt into each other; cross-talk blends the voices and gets a tick above
+        function floor(id, dimFor) {
+          var y0 = 12, H = 26, b = "", stops = "";
+          var off = function (s) { return ((s / T) * 100).toFixed(3) + "%"; };
+          SEGS.forEach(function (s, i) {
+            var len = s.b - s.a, bl = Math.min(len * 0.4, 45), col = mix(s.on);
+            if (i === 0) stops += '<stop offset="0%" stop-color="' + col + '"/>';
+            stops += '<stop offset="' + off(s.a + bl) + '" stop-color="' + col + '"/><stop offset="' + off(s.b - bl) + '" stop-color="' + col + '"/>';
+          });
+          stops += '<stop offset="100%" stop-color="' + mix(SEGS[SEGS.length - 1].on) + '"/>';
+          b += '<defs><linearGradient id="' + id + '-g" gradientUnits="userSpaceOnUse" x1="0" x2="' + W + '" y1="0" y2="0">' + stops + "</linearGradient>" +
+            '<clipPath id="' + id + '-c"><rect x="0" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="' + H / 2 + '"/></clipPath></defs>';
+          b += '<rect x="0" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="' + H / 2 + '" fill="url(#' + id + '-g)"/>';
+          b += '<g clip-path="url(#' + id + '-c)">';
+          if (dimFor) {
+            // fade the whole bar, then put back only what the picked person said
+            b += '<rect x="0" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="var(--raised)" fill-opacity=".8"/>';
+            dimFor.turns.forEach(function (u) {
+              b += '<rect x="' + (u.a / T) * W + '" y="' + y0 + '" width="' + Math.max(2, ((u.b - u.a) / T) * W) + '" height="' + H + '" fill="url(#' + id + '-g)"/>';
             });
-            if (n === 1 && w > 20) b += '<text x="' + (x + w / 2) + '" y="' + (y0 + 19) + '" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:11px;pointer-events:none">' + s.on[0].init + "</text>";
+          }
+          SEGS.forEach(function (s) {
+            var x = (s.a / T) * W, w = ((s.b - s.a) / T) * W;
+            b += '<rect class="hit" data-tip="' + esc(segTip(s, s.on[0])) + '" x="' + x + '" y="' + y0 + '" width="' + Math.max(1, w) + '" height="' + H + '" fill="transparent"/>';
           });
           b += "</g>";
           OVERS.forEach(function (o) {
-            b += '<rect class="seg" data-tip="' + esc(overTip(o)) + '" x="' + (o.a / T) * W + '" y="2" width="' + Math.max(2, ((o.b - o.a) / T) * W) + '" height="' + (o.n > 2 ? 5 : 3) + '" rx="1" fill="var(--ink)"/>';
+            b += '<rect class="seg" data-tip="' + esc(overTip(o)) + '" x="' + (o.a / T) * W + '" y="' + (o.n > 2 ? 2 : 4) + '" width="' + Math.max(2, ((o.b - o.a) / T) * W) + '" height="' + (o.n > 2 ? 6 : 4) + '" rx="1" fill="var(--ink)" fill-opacity="' + (dimFor && o.ppl.indexOf(dimFor) < 0 ? 0.2 : 1) + '"/>';
           });
           b += '<line class="ph" data-ph x1="0" x2="0" y1="0" y2="' + (y0 + H + 4) + '"/>';
           b += '<text x="0" y="' + (y0 + H + 20) + '">0:00</text><text x="' + W + '" y="' + (y0 + H + 20) + '" text-anchor="end">32:24</text>';
-          b += '<text x="' + W / 2 + '" y="' + (y0 + H + 20) + '" text-anchor="middle">' + TURNS.length + " turns · " + fmt(OVER) + " of cross-talk</text>";
-          return svg(W, y0 + H + 24, b) + legend(true);
-        }, function (root, t) {
-          root.querySelector("[data-ph]").setAttribute("transform", "translate(" + (t / T) * W + ",0)");
-          lightLegend(root, activeAt(t));
-        });
-
-        // 02 how many voices at once
-        var BIN = 30, NB = Math.ceil(T / BIN);
-        var BINS = [];
-        for (var j = 0; j < NB; j++) {
-          var ba = j * BIN, bz = Math.min(T, ba + BIN);
-          BINS.push({ a: ba, z: bz, per: PEOPLE.map(function (p) { return spokenIn(p, ba, bz); }) });
+          b += '<text x="' + W / 2 + '" y="' + (y0 + H + 20) + '" text-anchor="middle">Ticks mark cross-talk · ' + fmt(OVER) + "</text>";
+          return svg(W, y0 + H + 24, b);
         }
-        study("02", "Voices at once", "Every 30 seconds, stacked by who spoke. Anything above the dashed line is more than one voice: people talking over each other.", function () {
-          var H = 168, L = 50, top = 8, B = 20, cw = (W - L) / NB, b = "";
-          var vmax = Math.max.apply(null, BINS.map(function (x) {
-            return x.per.reduce(function (n, s) { return n + s; }, 0) / (x.z - x.a);
-          }));
-          vmax = Math.max(2, Math.ceil(vmax * 2) / 2);
-          var Y = function (v) { return H - B - (v / vmax) * (H - B - top); };
-          b += '<rect x="' + L + '" y="' + Y(vmax) + '" width="' + (W - L) + '" height="' + (Y(1) - Y(vmax)) + '" fill="var(--ink)" fill-opacity=".035"/>';
-          b += '<line x1="' + L + '" x2="' + W + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="var(--line)"/>';
-          b += '<line x1="' + L + '" x2="' + W + '" y1="' + Y(1) + '" y2="' + Y(1) + '" stroke="var(--ink-3)" stroke-dasharray="3 3"/>';
-          b += '<line x1="' + L + '" x2="' + W + '" y1="' + Y(2) + '" y2="' + Y(2) + '" stroke="var(--line)"/>';
-          b += '<text x="' + (L - 8) + '" y="' + (Y(1) + 4) + '" text-anchor="end">1 voice</text>';
-          b += '<text x="' + (L - 8) + '" y="' + (Y(2) + 4) + '" text-anchor="end">2 voices</text>';
-          BINS.forEach(function (x, k) {
-            var y = Y(0), len = x.z - x.a;
-            PEOPLE.forEach(function (p, i) {
-              var s = x.per[i];
-              if (!s) return;
-              var h = Y(0) - Y(s / len);
-              y -= h;
-              b += '<rect class="seg" data-tip="' + esc(p.short + " · " + fmt(x.a)) + '" x="' + (L + k * cw + 0.4) + '" y="' + y + '" width="' + Math.max(0.8, cw - 0.8) + '" height="' + h + '" fill="' + p.c + '"/>';
-            });
-          });
-          [0, 10, 20, 30].forEach(function (m) {
-            b += '<text x="' + (L + ((m * 60) / T) * (W - L)) + '" y="' + (H - 4) + '" text-anchor="middle">' + m + ":00</text>";
-          });
-          b += '<rect data-col x="' + L + '" y="' + (top - 4) + '" width="' + cw + '" height="' + (Y(0) - top + 6) + '" rx="2" fill="none" stroke="var(--ink)" stroke-width="1.2"/>';
-          return svg(W, H, b) + legend(false, '<span class="muted" data-vt style="margin-left:auto"></span>');
+        function movePh(root, t) {
+          root.querySelector("[data-ph]").setAttribute("transform", "translate(" + (t / T) * W + ",0)");
+        }
+
+        // A: chips under the bar
+        study("A", "Chips", "Everyone as a chip under the bar, biggest share first. Whoever is talking lights up, so cross-talk lights two or three at once.", function () {
+          return floor("fa") + '<div class="chips">' + RANKED.map(function (p) {
+            return '<span class="chip" data-p="' + p.id + '" style="--c:' + p.c + '">' + av(p) + p.short + "<b>" + p.share + "%</b></span>";
+          }).join("") + "</div>";
         }, function (root, t) {
-          var L = 50, cw = (W - L) / NB, k = Math.min(NB - 1, Math.floor(t / BIN));
-          root.querySelector("[data-col]").setAttribute("x", L + k * cw);
-          var x = BINS[k], v = x.per.reduce(function (n, s) { return n + s; }, 0) / (x.z - x.a);
-          root.querySelector("[data-vt]").textContent = v > 1.02 ? v.toFixed(1) + " voices" : v > 0 ? "1 voice" : "quiet";
+          movePh(root, t);
           lightLegend(root, activeAt(t));
         });
 
-        // 03 ranked list with a strip per person
-        study("03", "The roster", "A ranked list that stays readable at seven people or seventy: name, a strip of when they spoke, and how much of it was over someone else.", function () {
-          var rows = PEOPLE.slice().sort(function (x, y) { return y.talk - x.talk; });
-          return '<div class="roster">' + rows.map(function (p) {
-            var strip = SEGS.filter(function (s) { return s.on.indexOf(p) >= 0; }).map(function (s) {
-              return '<i class="seg' + (s.on.length > 1 ? " is-over" : "") + '" data-tip="' + esc(segTip(s, p)) + '" style="left:' + pct(s.a / T) + ";width:" + pct((s.b - s.a) / T) + '"></i>';
-            }).join("");
-            return '<div class="roster__row" data-p="' + p.id + '" style="--c:' + p.c + '">' + av(p) +
-              '<div class="roster__who"><span>' + p.name + "</span><small>" + (p.over ? fmt(p.over) + " over others" : "never overlapped") + "</small></div>" +
-              '<div class="roster__strip">' + strip + '<b data-rph></b></div><span class="roster__pct">' + p.share + "%</span></div>";
-          }).join("") + '</div><p class="muted" style="margin:12px 0 0">Striped parts were said while someone else was talking.</p>';
+        // B: faces ride the playhead, the rest sit in a facepile
+        study("B", "Faces on the playhead", "Who’s talking travels with the playhead, so the bar answers “who is this?” on the spot. Everyone else waits in a compact facepile, like the replica’s header.", function () {
+          var shown = RANKED.slice(0, 4), rest = RANKED.slice(4);
+          return '<div class="ride"><div class="ride__tag" data-tag></div>' + floor("fb") + "</div>" +
+            '<div class="pile"><span class="pile__faces">' + shown.map(function (p) {
+              return '<span class="pile__face" data-p="' + p.id + '" data-tip="' + esc(p.name + " · " + p.share + "%") + '">' + av(p) + "</span>";
+            }).join("") + '<span class="pile__face pile__more" data-tip="' + esc(rest.map(function (p) { return p.short + " " + p.share + "%"; }).join(", ")) + '"><span class="av">+' + rest.length + "</span></span>" +
+            '</span><span class="pile__note">' + PEOPLE.length + " people · " + TURNS.length + " turns</span></div>";
         }, function (root, t) {
-          root.querySelectorAll("[data-rph]").forEach(function (n) { n.style.left = pct(t / T); });
-          lightLegend(root, activeAt(t));
+          movePh(root, t);
+          var on = activeAt(t), tag = root.querySelector("[data-tag]");
+          tag.innerHTML = on.length ? '<span class="ride__avs">' + on.map(av).join("") + "</span>" + (on.length > 2 ? on.length + " at once" : names(on)) : '<span class="ride__quiet">Pause</span>';
+          tag.classList.toggle("is-x", on.length > 1);
+          var box = root.querySelector(".ride").clientWidth, w = tag.offsetWidth, x = (t / T) * box;
+          tag.style.left = Math.max(0, Math.min(box - w, x - w / 2)) + "px";
+          lightLegend(root, on);
         });
 
-        // 04 hundred dots
-        study("04", "A hundred dots", "Forget the clock: every dot is 1% of all the talking. Hollow dots are talk that overlapped someone else.", function () {
-          var dots = "", used = 0;
-          PEOPLE.forEach(function (p) {
-            var ov = Math.round((p.share * p.over) / p.talk);
-            for (var i = 0; i < p.share && used < 100; i++, used++) dots += '<i class="' + (i >= p.share - ov ? "is-over" : "") + '" style="--c:' + p.c + '"></i>';
-          });
-          for (; used < 100; used++) dots += '<i style="--c:var(--track)"></i>';
-          return '<div class="waffle"><div class="waffle__grid">' + dots + '</div><div class="waffle__key">' +
-            PEOPLE.map(function (p) {
-              return '<div style="--c:' + p.c + '"><b>' + p.share + "</b>" + p.short + "</div>";
-            }).join("") + "</div></div>";
-        });
-
-        // 05 minute grid
-        study("05", "Minute by minute", "A cell for every minute, filled by how much of it each person spoke. The bottom row lights up where two or more talked at once.", function () {
-          var L = 24, rowH = 15, gap = 3, cols = Math.ceil(T / 60), cw = (W - L) / cols, b = "";
-          function row(y, label, fill, f, tip) {
-            for (var m = 0; m < cols; m++) {
-              var x = L + m * cw + 1, v = f(m);
-              b += '<rect x="' + x + '" y="' + y + '" width="' + (cw - 2) + '" height="' + rowH + '" rx="2.5" fill="var(--track)"/>';
-              if (v > 0) b += '<rect class="seg" data-tip="' + esc(tip(m, v)) + '" x="' + x + '" y="' + y + '" width="' + (cw - 2) + '" height="' + rowH + '" rx="2.5" fill="' + fill + '" fill-opacity="' + (0.25 + 0.75 * v).toFixed(2) + '"/>';
-            }
-            b += '<circle cx="8" cy="' + (y + rowH / 2) + '" r="8" fill="' + fill + '"/>';
-            b += '<text x="8" y="' + (y + rowH / 2 + 3) + '" text-anchor="middle" style="fill:#fff;font-size:' + (label.length > 1 ? 7.5 : 8.5) + 'px;font-weight:600">' + label + "</text>";
-          }
-          function span(m) { return [m * 60, Math.min(T, m * 60 + 60)]; }
-          PEOPLE.forEach(function (p, r) {
-            row(r * (rowH + gap), p.init, p.c, function (m) {
-              var s = span(m);
-              return spokenIn(p, s[0], s[1]) / (s[1] - s[0]);
-            }, function (m, v) { return p.short + " · minute " + (m + 1) + " · " + Math.round(v * 100) + "%"; });
-          });
-          var yx = PEOPLE.length * (rowH + gap) + 5;
-          row(yx, "2+", "var(--ink)", function (m) {
-            var s = span(m);
-            return overIn(s[0], s[1]) / (s[1] - s[0]);
-          }, function (m, v) { return "Cross-talk · minute " + (m + 1) + " · " + Math.round(v * 100) + "%"; });
-          var H = yx + rowH;
-          b += '<rect data-col x="0" y="-3" width="' + cw + '" height="' + (H + 6) + '" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.5"/>';
-          [0, 10, 20, 30].forEach(function (m) {
-            b += '<text x="' + (L + m * cw + cw / 2) + '" y="' + (H + 16) + '" text-anchor="middle">' + m + "</text>";
-          });
-          return svg(W, H + 20, b);
+        // C: pick a person to fade everyone else
+        var PICK = "maya";
+        study("C", "Pick a person", "Tap someone to fade everything they didn’t say, with their numbers alongside. Handy for “did Maya actually get a word in?”", function () {
+          var p = BY[PICK], first = p.turns[0].a;
+          var cuts = CUTS.filter(function (c) { return c.on === p; }).length;
+          return floor("fc", p) + '<div class="pick">' + RANKED.map(function (q) {
+            return '<button type="button" class="pick__btn' + (q === p ? " is-sel" : "") + '" data-pick="' + q.id + '" data-p="' + q.id + '" style="--c:' + q.c + '" aria-pressed="' + (q === p) + '">' + av(q) + q.short + "</button>";
+          }).join("") + '</div><dl class="stats" style="--c:' + p.c + '">' +
+            "<div><dt>Share of talk</dt><dd>" + p.share + "%</dd></div>" +
+            "<div><dt>Turns</dt><dd>" + p.turns.length + "</dd></div>" +
+            "<div><dt>Over others</dt><dd>" + fmt(p.over) + "</dd></div>" +
+            "<div><dt>Cut off</dt><dd>" + cuts + (cuts === 1 ? " time" : " times") + "</dd></div>" +
+            "<div><dt>First spoke</dt><dd>" + fmt(first) + "</dd></div></dl>";
         }, function (root, t) {
-          var L = 24, cols = Math.ceil(T / 60), cw = (W - L) / cols;
-          root.querySelector("[data-col]").setAttribute("x", L + Math.min(cols - 1, Math.floor(t / 60)) * cw);
-        });
-
-        // 06 voice print
-        study("06", "Voice print", "The recording’s waveform, tinted by speaker. Cross-talk shows as louder bars split between voices. It doubles as the scrubber.", function () {
-          var H = 84, n = BARS(), bw = W / n, b = "";
-          for (var i = 0; i < n; i++) {
-            var a = (i / n) * T, z = ((i + 1) / n) * T, mid = (a + z) / 2;
-            var per = PEOPLE.map(function (p) { return spokenIn(p, a, z); });
-            var tot = per.reduce(function (x, s) { return x + s; }, 0);
-            var noise = (Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1) * 0.6 + Math.abs(Math.sin(i * 3.1)) * 0.4;
-            var crowd = overIn(a, z) > 0;
-            var h = tot ? Math.min(H - 2, (14 + noise * (H - 34)) * (crowd ? 1.45 : 1)) : 4;
-            var on = PEOPLE.filter(function (p, k) { return per[k] > 0; });
-            b += '<g class="seg" data-bar="' + i + '"' + (tot ? ' data-tip="' + esc(names(on) + " · " + fmt(mid)) + '"' : "") + ">";
-            if (!tot) b += '<rect x="' + (i * bw + 0.6) + '" y="' + (H / 2 - 2) + '" width="' + (bw - 1.2) + '" height="4" rx="1.2" fill="var(--ink-3)"/>';
-            var y = H / 2 - h / 2;
-            PEOPLE.forEach(function (p, k) {
-              if (!per[k]) return;
-              var hh = (per[k] / tot) * h;
-              b += '<rect x="' + (i * bw + 0.6) + '" y="' + y + '" width="' + (bw - 1.2) + '" height="' + hh + '" fill="' + p.c + '"/>';
-              y += hh;
-            });
-            b += "</g>";
-          }
-          return svg(W, H, b) + legend(false, '<span class="muted" data-vt style="margin-left:auto"></span>');
-        }, function (root, t) {
-          var n = BARS();
-          root.querySelectorAll("[data-bar]").forEach(function (r) {
-            r.setAttribute("opacity", ((+r.dataset.bar + 0.5) / n) * T <= t ? 1 : 0.3);
-          });
-          root.querySelector("[data-vt]").textContent = fmt(t) + " / " + fmt(T);
-          lightLegend(root, activeAt(t));
-        });
-
-        // 07 recap in words
-        study("07", "The recap", "No chart at all: a few sentences on the shape of the conversation, including who talked over whom.", function () {
-          var byShare = PEOPLE.slice().sort(function (x, y) { return y.talk - x.talk; });
-          var top1 = byShare[0], top2 = byShare[1], q1 = byShare[byShare.length - 1], q2 = byShare[byShare.length - 2];
-          var worst = OVERS.slice().sort(function (x, y) { return y.n - x.n || (y.b - y.a) - (x.b - x.a); })[0];
-          function tally(key) {
-            var c = {};
-            CUTS.forEach(function (x) { c[x[key].id] = (c[x[key].id] || 0) + 1; });
-            var id = Object.keys(c).sort(function (x, y) { return c[y] - c[x]; })[0];
-            return { p: BY[id], n: c[id] };
-          }
-          var cutter = tally("by"), cutOn = tally("on");
-          var targets = {};
-          CUTS.forEach(function (x) { if (x.by === cutter.p) targets[x.on.id] = (targets[x.on.id] || 0) + 1; });
-          var usual = BY[Object.keys(targets).sort(function (x, y) { return targets[y] - targets[x]; })[0]];
-          var s = "", crowd = worst.ppl.map(who);
-          crowd = crowd.length > 2 ? crowd.slice(0, -1).join(", ") + " and " + crowd[crowd.length - 1] : crowd.join(" and ");
-          s += who(top1) + " and " + who(top2) + " did " + (top1.share + top2.share) + "% of the talking, while " + who(q2) + " and " + who(q1) + " managed " + (q1.share + q2.share) + "% between them. ";
-          s += "People talked over each other " + OVERS.length + " times, " + fmt(OVER) + " in all. The busiest moment was " +
-            '<span class="t">' + fmt(worst.at) + "</span>, when " + crowd + (worst.n > 2 ? " all spoke at once. " : " overlapped. ");
-          s += who(cutter.p) + " cut in most often (" + cutter.n + " times, mostly on " + who(usual) + ")";
-          s += cutOn.p === cutter.p ? " and was also cut off most, " + cutOn.n + " times." : ". " + who(cutOn.p) + " was cut off most, " + cutOn.n + " times.";
-          return '<p class="recap">' + s + "</p>";
-        });
-
-        // 08 who cuts in on whom
-        study("08", "Who cuts in", "A grid of interruptions. Each row cut in on each column; the darker the dot, the more often. Short “mm-hm”s don’t count.", function () {
-          var n = PEOPLE.length, L = 30, top = 30, R = 30, cell = Math.min(40, (W - L - R) / n), Wm = L + n * cell + R, H = top + n * cell + 26, b = "";
-          var max = 1, cnt = {};
-          CUTS.forEach(function (c) {
-            var k = c.by.id + "|" + c.on.id;
-            cnt[k] = cnt[k] || { n: 0, t: c.t };
-            cnt[k].n++;
-            max = Math.max(max, cnt[k].n);
-          });
-          PEOPLE.forEach(function (p, i) {
-            var y = top + i * cell + cell / 2, x = L + i * cell + cell / 2;
-            b += '<circle cx="11" cy="' + y + '" r="10" fill="' + p.c + '"/><text x="11" y="' + (y + 3.5) + '" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:600">' + p.init + "</text>";
-            b += '<circle cx="' + x + '" cy="12" r="10" fill="' + p.c + '"/><text x="' + x + '" y="15.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:600">' + p.init + "</text>";
-            var rowN = 0, colN = 0;
-            PEOPLE.forEach(function (q, j) {
-              var cx = L + j * cell + cell / 2, c = cnt[p.id + "|" + q.id];
-              rowN += c ? c.n : 0;
-              colN += cnt[q.id + "|" + p.id] ? cnt[q.id + "|" + p.id].n : 0;
-              b += '<rect data-cell="' + p.id + "|" + q.id + '" x="' + (cx - cell / 2 + 1.5) + '" y="' + (y - cell / 2 + 1.5) + '" width="' + (cell - 3) + '" height="' + (cell - 3) + '" rx="5" fill="' + (i === j ? "none" : "var(--well)") + '" stroke="none" stroke-width="1.5"/>';
-              if (c) {
-                b += '<circle class="seg" data-tip="' + esc(p.short + " cut in on " + q.short + " " + c.n + "× · " + fmt(c.t)) + '" cx="' + cx + '" cy="' + y + '" r="' + Math.min(cell * 0.36, 11) + '" fill="' + p.c + '" fill-opacity="' + (0.4 + 0.6 * (c.n / max)).toFixed(2) + '"/>';
-                b += '<text x="' + cx + '" y="' + (y + 4) + '" text-anchor="middle" style="fill:#fff;font-weight:600;pointer-events:none">' + c.n + "</text>";
-              }
-            });
-            b += '<text x="' + (Wm - 6) + '" y="' + (y + 4) + '" text-anchor="end" style="fill:var(--ink-2);font-weight:600">' + (rowN || "") + "</text>";
-            b += '<text x="' + x + '" y="' + (top + n * cell + 16) + '" text-anchor="middle" style="fill:var(--ink-2);font-weight:600">' + (colN || "") + "</text>";
-          });
-          b += '<text x="' + (Wm - 6) + '" y="15.5" text-anchor="end">did</text>';
-          b += '<text x="11" y="' + (top + n * cell + 16) + '" text-anchor="middle">got</text>';
-          return svg(Wm, H, b).replace("<svg ", '<svg style="max-width:' + Wm + 'px;margin:0 auto" ');
-        }, function (root, t) {
-          var live = CUTS.filter(function (c) { return c.t <= t && t < Math.min(c.u.b, c.v.b); });
-          root.querySelectorAll("[data-cell]").forEach(function (r) {
-            var on = live.some(function (c) { return r.dataset.cell === c.by.id + "|" + c.on.id; });
-            r.setAttribute("stroke", on ? "var(--ink)" : "none");
-          });
-        });
-
-        // 09 fair share
-        study("09", "Fair share", "Each person’s share against an even split (the line at 14%). Striped ends are talk that overlapped someone else.", function () {
-          var rows = PEOPLE.slice().sort(function (x, y) { return y.talk - x.talk; });
-          var even = 100 / PEOPLE.length, max = Math.ceil((rows[0].share + 2) / 10) * 10;
-          return '<div class="fair" style="--even:' + pct(even / max) + '">' + rows.map(function (p) {
-            var over = p.share * (p.over / p.talk), solo = p.share - over, d = Math.round(p.share - even);
-            return '<div class="fair__row" data-p="' + p.id + '" style="--c:' + p.c + '"><span>' + p.short + '</span><span class="fair__bar"><i style="width:' + pct(solo / max) +
-              '"></i><i class="is-over" style="left:' + pct(solo / max) + ";width:" + pct(over / max) + '"></i></span><span class="fair__val">' + p.share +
-              "%<small>" + (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d) + "</small></span></div>";
-          }).join("") + '</div><p class="muted" style="margin:12px 0 0">Points above or below a seventh of the talking.</p>';
-        }, function (root, t) {
+          movePh(root, t);
           lightLegend(root, activeAt(t));
         });
 
@@ -1002,7 +756,7 @@
         W = measure();
         STUDIES.forEach(function (s) {
           var el = document.createElement("section");
-          el.className = "study" + (s.ref ? " study--ref" : "");
+          el.className = "study";
           el.innerHTML = '<div class="study__head"><span class="study__num">' + s.num + '</span><div><h2 class="study__name">' + s.name +
             '</h2><p class="study__idea">' + s.idea + '</p></div></div><div class="stage">' + s.html() + "</div>";
           grid.appendChild(el);
@@ -1055,6 +809,14 @@
 
         // jump the meeting time by tapping a turn in any study
         grid.addEventListener("click", function (e) {
+          var pick = e.target.closest("[data-pick]");
+          if (pick) {
+            PICK = pick.dataset.pick;
+            var sc = STUDIES.filter(function (x) { return x.num === "C"; })[0];
+            sc.el.querySelector(".stage").innerHTML = sc.html();
+            setTime(+range.value);
+            return;
+          }
           var seg = e.target.closest("[data-tip]");
           if (!seg) return;
           var m = /(\d+):(\d\d) to/.exec(seg.getAttribute("data-tip")) || /· (\d+):(\d\d)$/.exec(seg.getAttribute("data-tip"));
