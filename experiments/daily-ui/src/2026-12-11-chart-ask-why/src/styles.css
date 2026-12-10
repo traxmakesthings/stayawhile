@@ -36,7 +36,7 @@ button { font: inherit; color: inherit; }
 .main {
   max-width: 760px;
   margin: 0 auto;
-  padding: clamp(24px, 9vh, 96px) 16px 48px;
+  padding: clamp(24px, 9vh, 96px) 16px 88px; /* room for the variation switcher */
   will-change: transform;
 }
 .muted { color: var(--muted); }
@@ -110,17 +110,145 @@ button { font: inherit; color: inherit; }
 
 /* Composer */
 .composer {
+  /* Per-look knobs. DialKit's Look panel sets the numbers; .page[data-look] sets the colours. */
+  --in-base: var(--card);
+  --in-fill: color-mix(in srgb, var(--accent) var(--in-tint, 0%), var(--in-base));
+  --in-border: var(--border);
+  --in-bw: 1px;
+  --in-sc: #000;
+  --in-extra: 0 0 #0000;
+  --in-drop: 0 1px 2px color-mix(in srgb, var(--in-sc) calc(var(--in-sa, 0.06) * 60%), transparent),
+    0 var(--in-sy, 8px) var(--in-sb, 24px) -12px color-mix(in srgb, var(--in-sc) calc(var(--in-sa, 0.06) * 100%), transparent);
   margin-top: var(--input-gap);
   padding: var(--in-pad, 16px);
-  border: 1px solid var(--border);
+  border: var(--in-bw) solid var(--in-border);
   border-radius: var(--input-r, 34px);
-  background: var(--card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 8px 24px -12px rgba(0, 0, 0, var(--shadow-a));
+  background: var(--in-fill);
+  box-shadow: var(--in-extra), var(--in-drop);
+  -webkit-backdrop-filter: blur(var(--in-blur, 0px));
+  backdrop-filter: blur(var(--in-blur, 0px));
+  color: var(--ink);
   display: grid;
   gap: var(--in-row, 12px); /* text row to button row */
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 200ms ease;
 }
-.composer:focus-within { border-color: var(--border-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+.composer:focus-within {
+  --in-border: var(--border-strong);
+  box-shadow: var(--in-extra), var(--in-drop), 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* Variations: how the input reads against the card */
+.page { transition: background-color 200ms ease; }
+.card { transition: box-shadow 200ms ease, border-color 200ms ease; }
+
+/* 1 Lifted: flat card on a grey page, the input floats above it */
+.page[data-look="lifted"] { background: light-dark(#f1f1f2, #09090b); }
+.page[data-look="lifted"] .composer { --in-border: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.08)); }
+
+/* 2 Well: the input is pressed into the page, buttons sit on top */
+.page[data-look="well"] .composer {
+  --in-base: light-dark(#f1f1f2, #1c1c1e);
+  --in-border: transparent;
+  --in-extra: inset 0 1px 3px light-dark(rgba(0, 0, 0, 0.09), rgba(0, 0, 0, 0.5));
+}
+.page[data-look="well"] .composer:focus-within { --in-border: var(--border-strong); }
+
+/* 3 Dark dock: an inverted command bar under a light card */
+.page[data-look="dock"] .composer {
+  --card: light-dark(#18181b, #fafafa);
+  --ink: light-dark(#fafafa, #0a0a0a);
+  --muted: light-dark(#a1a1aa, #71717a);
+  --soft: light-dark(rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.06));
+  --border: light-dark(rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.1));
+  --border-strong: light-dark(rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.22));
+  --in-border: transparent;
+}
+
+/* 4 Blue tint: cool wash in the data colour, no shadow */
+.page[data-look="tint"] .composer { --in-border: color-mix(in srgb, var(--accent) 22%, var(--border)); }
+
+/* 5 Docked tray: the input hangs off the bottom of the card as one unit */
+.page[data-look="docked"] .card { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.page[data-look="docked"] .composer {
+  --in-base: light-dark(#f7f7f8, #1f1f22);
+  border-top-color: transparent;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* 6 Glass: frosted input over a soft wash of the data colour */
+.page[data-look="glass"] {
+  background:
+    radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 85% 20%, color-mix(in srgb, #a855f7 10%, transparent), transparent 70%),
+    var(--bg);
+}
+.page[data-look="glass"] .composer {
+  --in-base: light-dark(rgba(255, 255, 255, 0.55), rgba(38, 38, 38, 0.5));
+  --in-border: light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.12));
+  --in-sc: color-mix(in srgb, var(--accent) 40%, #000);
+}
+
+/* 7 Stone outline: warm page, the card lifts by shadow, the input is drawn by a line */
+.page[data-look="stone"] { background: light-dark(#f5f3ef, #0c0a09); }
+.page[data-look="stone"] .card { border-color: transparent; }
+.page[data-look="stone"] .composer {
+  --in-base: transparent;
+  --in-border: light-dark(#d6d3d1, #44403c);
+  --in-bw: 1.5px;
+  --soft: light-dark(#ebe8e3, #1c1917);
+}
+
+/* 8 Glow: the input carries the data colour as light */
+.page[data-look="glow"] .composer {
+  --in-sc: var(--accent);
+  --in-border: color-mix(in srgb, var(--accent) 35%, var(--border));
+  --in-extra: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* Buttons need to stand off a filled input */
+.page[data-look="well"] .tool-btn,
+.page[data-look="docked"] .tool-btn {
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px var(--border);
+}
+
+/* On-page switcher for the variations */
+.looks {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.18);
+}
+.looks button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.looks button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.looks button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) {
+  .looks button:not([aria-pressed="true"]):hover { background: var(--soft); color: var(--ink); }
+}
+
 /* Top story: what you're asking and what's attached */
 .composer-top { display: grid; gap: var(--in-chip-gap, 8px); padding: 0; /* text and chip start where the plus button does */ }
 .composer-input {
@@ -319,5 +447,5 @@ button { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .shimmer { animation: none; color: var(--muted); background: none; }
-  .composer, .send, .tool-btn, .fake-cursor svg { transition: none; }
+  .composer, .send, .tool-btn, .fake-cursor svg, .page, .card, .looks button { transition: none; }
 }

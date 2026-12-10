@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { DialRoot, useDialKit } from "dialkit";
+import { DialRoot, useDialKit, useDialKitController } from "dialkit";
 import { data, DIP, rangeLabel, rangeStats, SOURCE, TOTAL, weekAgo } from "./data.js";
 
 const CLIP = /clip/.test(location.hash + location.search);
@@ -42,6 +42,40 @@ const SURFACES = {
   shadow: [0.06, 0, 0.3, 0.01],
   totalSize: [32, 16, 48, 1],
 };
+// Eight takes on how the input sits against the card. Colour families live in CSS
+// (.page[data-look]); picking one also moves the numeric dials below so you can tune from there.
+const LOOKS = [
+  { value: "current", label: "0 · Current" },
+  { value: "lifted", label: "1 · Lifted" },
+  { value: "well", label: "2 · Well" },
+  { value: "dock", label: "3 · Dark dock" },
+  { value: "tint", label: "4 · Blue tint" },
+  { value: "docked", label: "5 · Docked tray" },
+  { value: "glass", label: "6 · Glass" },
+  { value: "stone", label: "7 · Stone outline" },
+  { value: "glow", label: "8 · Glow" },
+];
+const LOOK = {
+  variation: { type: "select", options: LOOKS, default: "current" },
+  inputShadow: [0.06, 0, 0.4, 0.01],
+  shadowY: [8, 0, 40, 1],
+  shadowBlur: [24, 0, 80, 1],
+  inputTint: [0, 0, 30, 1],
+  glassBlur: [0, 0, 32, 1],
+};
+const BASE = { look: {}, surf: { shadow: 0.06, cardRadius: 14 }, inp: { gapAbove: 12, concentric: true, radius: 34 } };
+const PRESETS = {
+  current: { look: { inputShadow: 0.06, shadowY: 8, shadowBlur: 24, inputTint: 0, glassBlur: 0 } },
+  lifted: { look: { inputShadow: 0.16, shadowY: 16, shadowBlur: 40, inputTint: 0, glassBlur: 0 }, surf: { shadow: 0 }, inp: { gapAbove: 16 } },
+  well: { look: { inputShadow: 0, shadowY: 0, shadowBlur: 0, inputTint: 0, glassBlur: 0 } },
+  dock: { look: { inputShadow: 0.22, shadowY: 14, shadowBlur: 32, inputTint: 0, glassBlur: 0 } },
+  tint: { look: { inputShadow: 0, shadowY: 0, shadowBlur: 0, inputTint: 6, glassBlur: 0 } },
+  docked: { look: { inputShadow: 0.06, shadowY: 8, shadowBlur: 24, inputTint: 0, glassBlur: 0 }, surf: { shadow: 0 }, inp: { gapAbove: 0, concentric: false, radius: 14 } },
+  glass: { look: { inputShadow: 0.12, shadowY: 20, shadowBlur: 48, inputTint: 0, glassBlur: 16 }, surf: { shadow: 0.04 }, inp: { gapAbove: 20 } },
+  stone: { look: { inputShadow: 0, shadowY: 0, shadowBlur: 0, inputTint: 0, glassBlur: 0 }, surf: { shadow: 0.1 }, inp: { gapAbove: 16 } },
+  glow: { look: { inputShadow: 0.24, shadowY: 12, shadowBlur: 36, inputTint: 2, glassBlur: 0 }, inp: { gapAbove: 16 } },
+};
+
 // Every spacing value in the input box.
 const INPUT = {
   gapAbove: [12, 0, 48, 1],
@@ -163,10 +197,27 @@ function AxisTick({ x, y, payload, index }) {
 
 export default function App() {
   const reduce = useReducedMotion();
+  const lookCtl = useDialKitController("Look", LOOK);
+  const look = lookCtl.values;
   const chart = useDialKit("Chart", CHART);
   const sel = useDialKit("Selection", SELECTION);
-  const surf = useDialKit("Surfaces", SURFACES);
-  const inp = useDialKit("Input", INPUT);
+  const surfCtl = useDialKitController("Surfaces", SURFACES);
+  const surf = surfCtl.values;
+  const inpCtl = useDialKitController("Input", INPUT);
+  const inp = inpCtl.values;
+
+  // Picking a variation moves the dials it cares about; anything you tune after that sticks.
+  const lastLook = useRef(look.variation);
+  const pickLook = (v) => lookCtl.setValue("variation", v);
+  useEffect(() => {
+    const v = look.variation;
+    if (v === lastLook.current) return;
+    lastLook.current = v;
+    const p = PRESETS[v] || PRESETS.current;
+    lookCtl.setValues({ ...BASE.look, ...p.look });
+    surfCtl.setValues({ ...BASE.surf, ...p.surf });
+    inpCtl.setValues({ ...BASE.inp, ...p.inp });
+  }, [look.variation]);
   const inputRadius = inp.concentric ? Math.min(inp.buttonRadius, inp.buttonSize / 2) + inp.padBottom : inp.radius;
   const [replayKey, setReplayKey] = useState(0);
   const panel = useDialKit("Answer panel", PANEL, {
@@ -255,11 +306,17 @@ export default function App() {
   return (
     <div
       className="page"
+      data-look={look.variation}
       style={{
         "--card-r": `${surf.cardRadius}px`,
         "--chip-r": `${surf.chipRadius}px`,
         "--input-r": `${inputRadius}px`,
         "--input-gap": `${inp.gapAbove}px`,
+        "--in-sa": look.inputShadow,
+        "--in-sy": `${look.shadowY}px`,
+        "--in-sb": `${look.shadowBlur}px`,
+        "--in-tint": `${look.inputTint}%`,
+        "--in-blur": `${look.glassBlur}px`,
         "--in-pad": `${inp.padTop}px ${inp.padRight}px ${inp.padBottom}px ${inp.padLeft}px`,
         "--in-row": `${inp.rowGap}px`,
         "--in-chip-gap": `${inp.chipGap}px`,
@@ -500,6 +557,22 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {!CLIP && (
+        <nav className="looks" aria-label="Card and input variations">
+          {LOOKS.map((l, n) => (
+            <button
+              key={l.value}
+              type="button"
+              aria-pressed={look.variation === l.value}
+              aria-label={l.label.split(" · ")[1]}
+              title={l.label.split(" · ")[1]}
+              onClick={() => pickLook(l.value)}
+            >
+              {n}
+            </button>
+          ))}
+        </nav>
+      )}
       {CLIP ? <FakeCursor /> : <DialRoot productionEnabled position="bottom-left" defaultOpen={vw.w > 900} />}
     </div>
   );

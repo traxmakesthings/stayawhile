@@ -19,6 +19,7 @@ npm run clip     # builds, then records ../../public/2026-12-11-chart-ask-why.mp
 
 ## DialKit panels
 
+- **Look:** variation picker (0 is the reference, 1 to 8 are takes on how the input sits against the card), plus input shadow strength, offset and blur, blue tint and glass blur. Picking a variation also moves the Surfaces and Input dials it uses. The numbered pill at the bottom of the page switches variations too.
 - **Chart:** line color, stroke, gradient top and bottom, curve type, grid, height
 - **Selection:** band color, band opacity, dashed edges
 - **Surfaces:** card, chip and tooltip radius, shadow strength, size of the month total
