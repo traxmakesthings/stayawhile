@@ -37,13 +37,28 @@ const SELECTION = {
 };
 const SURFACES = {
   cardRadius: [14, 0, 28, 1],
-  // Concentric with the 36px round buttons inside it: 18px + 16px padding.
-  inputRadius: [34, 0, 48, 1],
   chipRadius: [8, 0, 20, 1],
   tooltipRadius: [8, 0, 16, 1],
   shadow: [0.06, 0, 0.3, 0.01],
-  inputGap: [12, 0, 48, 1],
   totalSize: [32, 16, 48, 1],
+};
+// Every spacing value in the input box.
+const INPUT = {
+  gapAbove: [12, 0, 48, 1],
+  padTop: [16, 0, 40, 1],
+  padRight: [16, 0, 40, 1],
+  padBottom: [16, 0, 40, 1],
+  padLeft: [16, 0, 40, 1],
+  rowGap: [12, 0, 40, 1],
+  chipGap: [8, 0, 24, 1],
+  buttonGap: [4, 0, 24, 1],
+  buttonSize: [36, 24, 48, 1],
+  buttonRadius: [18, 0, 24, 1],
+  // On: outer radius = button radius + bottom padding, so the corners stay concentric.
+  concentric: true,
+  radius: [34, 0, 64, 1],
+  chipPadLeft: [8, 0, 20, 1],
+  chipPadRight: [4, 0, 20, 1],
 };
 const PANEL = {
   width: [400, 320, 520, 10],
@@ -151,6 +166,8 @@ export default function App() {
   const chart = useDialKit("Chart", CHART);
   const sel = useDialKit("Selection", SELECTION);
   const surf = useDialKit("Surfaces", SURFACES);
+  const inp = useDialKit("Input", INPUT);
+  const inputRadius = inp.concentric ? Math.min(inp.buttonRadius, inp.buttonSize / 2) + inp.padBottom : inp.radius;
   const [replayKey, setReplayKey] = useState(0);
   const panel = useDialKit("Answer panel", PANEL, {
     onAction: (path) => path === "replay" && setReplayKey((k) => k + 1),
@@ -241,8 +258,15 @@ export default function App() {
       style={{
         "--card-r": `${surf.cardRadius}px`,
         "--chip-r": `${surf.chipRadius}px`,
-        "--input-r": `${surf.inputRadius}px`,
-        "--input-gap": `${surf.inputGap}px`,
+        "--input-r": `${inputRadius}px`,
+        "--input-gap": `${inp.gapAbove}px`,
+        "--in-pad": `${inp.padTop}px ${inp.padRight}px ${inp.padBottom}px ${inp.padLeft}px`,
+        "--in-row": `${inp.rowGap}px`,
+        "--in-chip-gap": `${inp.chipGap}px`,
+        "--in-btn-gap": `${inp.buttonGap}px`,
+        "--in-btn": `${inp.buttonSize}px`,
+        "--in-btn-r": `${inp.buttonRadius}px`,
+        "--chip-pad": `0 ${inp.chipPadRight}px 0 ${inp.chipPadLeft}px`,
         "--total-size": `${surf.totalSize}px`,
         "--shadow-a": surf.shadow,
         "--accent": chart.line,

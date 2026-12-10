@@ -21,7 +21,8 @@ npm run clip     # builds, then records ../../public/2026-12-11-chart-ask-why.mp
 
 - **Chart:** line color, stroke, gradient top and bottom, curve type, grid, height
 - **Selection:** band color, band opacity, dashed edges
-- **Surfaces:** card, input, chip and tooltip radius, shadow strength, gap between card and input, size of the month total
+- **Surfaces:** card, chip and tooltip radius, shadow strength, size of the month total
+- **Input:** gap above the input, padding on each side, gap between the text and button rows, gap between the chip and the text, gap between buttons, button size and radius, outer radius (or keep it concentric with the buttons), chip padding
 - **Answer panel:** width, slide easing and duration, thinking time, reveal stagger, replay
 
 The DialKit panel ships in the build (`productionEnabled`) so it can be tuned from the published page. Add `#clip` to the URL to hide it and show a recording cursor.

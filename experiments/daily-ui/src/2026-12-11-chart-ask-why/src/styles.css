@@ -111,18 +111,18 @@ button { font: inherit; color: inherit; }
 /* Composer */
 .composer {
   margin-top: var(--input-gap);
-  padding: 16px;
+  padding: var(--in-pad, 16px);
   border: 1px solid var(--border);
   border-radius: var(--input-r, 34px);
   background: var(--card);
   box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 8px 24px -12px rgba(0, 0, 0, var(--shadow-a));
   display: grid;
-  gap: 12px; /* text row to button row */
+  gap: var(--in-row, 12px); /* text row to button row */
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .composer:focus-within { border-color: var(--border-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
 /* Top story: what you're asking and what's attached */
-.composer-top { display: grid; gap: 8px; padding: 0; /* text and chip start where the plus button does */ }
+.composer-top { display: grid; gap: var(--in-chip-gap, 8px); padding: 0; /* text and chip start where the plus button does */ }
 .composer-input {
   width: 100%;
   height: 36px;
@@ -136,14 +136,14 @@ button { font: inherit; color: inherit; }
 }
 .composer-input::placeholder { color: var(--muted); }
 /* Bottom story: tools on the left, send on the right */
-.composer-bar { display: flex; align-items: center; gap: 4px; }
+.composer-bar { display: flex; align-items: center; gap: var(--in-btn-gap, 4px); }
 .composer-bar .send { margin-left: auto; }
 .tool-btn {
-  width: 36px;
-  height: 36px;
+  width: var(--in-btn, 36px);
+  height: var(--in-btn, 36px);
   flex: none;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--in-btn-r, 18px);
   display: grid;
   place-items: center;
   background: var(--soft);
@@ -159,11 +159,11 @@ button { font: inherit; color: inherit; }
 }
 .tool-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .send {
-  width: 36px;
-  height: 36px;
+  width: var(--in-btn, 36px);
+  height: var(--in-btn, 36px);
   flex: none;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--in-btn-r, 18px);
   display: grid;
   place-items: center;
   background: var(--ink);
@@ -185,7 +185,7 @@ button { font: inherit; color: inherit; }
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 4px 0 8px;
+  padding: var(--chip-pad, 0 4px 0 8px);
   border: 1px solid var(--border);
   border-radius: var(--chip-r);
   background: var(--card);
