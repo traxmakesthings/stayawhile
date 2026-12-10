@@ -37,6 +37,8 @@ const SELECTION = {
 };
 const SURFACES = {
   cardRadius: [14, 0, 28, 1],
+  // Concentric with the 36px round buttons inside it: 18px + 8px padding.
+  inputRadius: [26, 0, 36, 1],
   chipRadius: [8, 0, 20, 1],
   tooltipRadius: [8, 0, 16, 1],
   shadow: [0.06, 0, 0.3, 0.01],
@@ -239,6 +241,7 @@ export default function App() {
       style={{
         "--card-r": `${surf.cardRadius}px`,
         "--chip-r": `${surf.chipRadius}px`,
+        "--input-r": `${surf.inputRadius}px`,
         "--input-gap": `${surf.inputGap}px`,
         "--total-size": `${surf.totalSize}px`,
         "--shadow-a": surf.shadow,

@@ -113,7 +113,7 @@ button { font: inherit; color: inherit; }
   margin-top: var(--input-gap);
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: var(--card-r);
+  border-radius: var(--input-r, 26px);
   background: var(--card);
   box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 8px 24px -12px rgba(0, 0, 0, var(--shadow-a));
   display: grid;
@@ -146,7 +146,7 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: transparent;
+  background: var(--soft);
   color: var(--muted);
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease-out;
@@ -248,7 +248,8 @@ button { font: inherit; color: inherit; }
 }
 .icon-btn::after { content: ""; position: absolute; inset: -6px; }
 @media (hover: hover) and (pointer: fine) {
-  .icon-btn:hover, .chip-x:hover, .tool-btn:not([aria-pressed="true"]):hover { background: var(--soft); color: var(--ink); }
+  .icon-btn:hover, .chip-x:hover { background: var(--soft); color: var(--ink); }
+  .tool-btn:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--ink) 9%, var(--card)); color: var(--ink); }
   .follow-btn:hover { background: var(--soft); }
 }
 .panel-body { padding: 20px 24px 32px; overflow-y: auto; display: grid; gap: 20px; align-content: start; }
