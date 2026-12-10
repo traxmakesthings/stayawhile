@@ -232,7 +232,6 @@ export default function App() {
             </div>
             <div className="now">
               <span className="now-val">{num(TOTAL)}</span>
-              <span className="muted">in the month</span>
             </div>
           </header>
 
