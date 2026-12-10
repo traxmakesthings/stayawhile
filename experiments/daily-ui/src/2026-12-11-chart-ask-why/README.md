@@ -1,6 +1,6 @@
 # Ask why about a dip
 
-> A shadcn-style area chart of US births per day where you tap the hand button, drag across the curve to pick a range, the range drops into an AI input as a chip, and a side panel explains what happened.
+> A shadcn-style area chart of US births per day where you pick "Select days on the chart" from the plus menu, drag across the curve to pick a range, the range drops into an AI input as a chip, and a side panel explains what happened.
 
 - **Day:** 2026-12-11
 - **Stack:** React 18, Vite, Recharts (the library behind shadcn/ui charts), motion, DialKit 2.3.0
@@ -23,7 +23,7 @@ npm run clip     # builds, then records ../../public/2026-12-11-chart-ask-why.mp
 - **Chart:** line color, stroke, gradient top and bottom, curve type, grid, height
 - **Selection:** band color, band opacity, dashed edges
 - **Surfaces:** card, chip and tooltip radius, shadow strength, size of the month total
-- **Input:** gap above the input, padding on each side, gap between the text and button rows, gap between the chip and the text, gap between buttons, button size and radius, outer radius (or keep it concentric with the buttons), chip padding
+- **Input:** gap above the input, padding on each side, gap between the text and button rows, gap between the chip and the text, gap between the plus, the text and send, button size and radius, outer radius (or keep it concentric with the buttons), chip padding
 - **Glow:** on/off, always on, two colours, speed (laps per minute), randomness, intensity, reach past the edge, blob size. It fades in while the input is focused, holds a range or has text.
 - **Answer panel:** width, slide easing and duration, thinking time, reveal stagger, replay
 

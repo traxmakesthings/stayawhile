@@ -85,7 +85,7 @@ const INPUT = {
   padLeft: [16, 0, 40, 1],
   rowGap: [12, 0, 40, 1],
   chipGap: [8, 0, 24, 1],
-  buttonGap: [4, 0, 24, 1],
+  buttonGap: [8, 0, 24, 1], // between the plus, the text and send
   buttonSize: [36, 24, 48, 1],
   buttonRadius: [18, 0, 24, 1],
   // On: outer radius = button radius + bottom padding, so the corners stay concentric.
@@ -421,78 +421,78 @@ export default function App() {
 
         <div className="composer-wrap">
           <InputGlow active={glow.on && (glow.alwaysOn || focused || !!range || !!text)} settings={glow} reduce={reduce} />
-          <form
-              className="composer"
-              onSubmit={send}
-              onFocus={() => setFocused(true)}
-              onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}
-            >
-            <div className="composer-top">
-              <AnimatePresence initial={false}>
-                {range && (
-                  <motion.div
-                    key={`${range.a}-${range.b}`}
-                    className="chip"
-                    initial={reduce ? false : { opacity: 0, scale: 0.95, y: 4 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+          <motion.form
+            layout={!reduce}
+            transition={{ layout: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}
+            className={`composer${range ? " is-stacked" : ""}`}
+            onSubmit={send}
+            onFocus={() => setFocused(true)}
+            onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}
+          >
+            <AnimatePresence initial={false}>
+              {range && (
+                <motion.div
+                  key={`${range.a}-${range.b}`}
+                  className="chip composer-chip"
+                  initial={reduce ? false : { opacity: 0, scale: 0.95, y: 4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                >
+                  <span className="chip-icon"><RangeIcon /></span>
+                  <span className="chip-name">{rangeLabel(range.a, range.b)}</span>
+                  <span className="chip-meta">
+                    {stats.days} days{stats.change != null ? `, ${signed(stats.change)}` : ""}
+                  </span>
+                  <button
+                    type="button"
+                    className="chip-x"
+                    aria-label="Remove range"
+                    onClick={() => setRange(null)}
                   >
-                    <span className="chip-icon"><RangeIcon /></span>
-                    <span className="chip-name">{rangeLabel(range.a, range.b)}</span>
-                    <span className="chip-meta">
-                      {stats.days} days{stats.change != null ? `, ${signed(stats.change)}` : ""}
-                    </span>
-                    <button
-                      type="button"
-                      className="chip-x"
-                      aria-label="Remove range"
-                      onClick={() => setRange(null)}
-                    >
-                      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                        <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                      </svg>
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              <input
-                ref={inputRef}
-                className="composer-input"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={
-                  range
-                    ? `Ask about ${rangeLabel(range.a, range.b)}`
-                    : picking
-                      ? "Drag across the chart to pick days"
-                      : "Pick days with the hand, then ask"
-                }
-                aria-label="Ask about the selected range"
-                autoComplete="off"
+                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <motion.input
+              layout={reduce ? false : "position"}
+              ref={inputRef}
+              className="composer-input"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={
+                range
+                  ? `Ask about ${rangeLabel(range.a, range.b)}`
+                  : picking
+                    ? "Drag across the chart to pick days"
+                    : "Ask about the chart"
+              }
+              aria-label="Ask about the selected range"
+              autoComplete="off"
+            />
+            <motion.div className="composer-plus" layout={reduce ? false : "position"}>
+              <PlusMenu
+                picking={picking}
+                onPick={() => setPicking(true)}
+                onStopPicking={() => setPicking(false)}
+                reduce={reduce}
               />
-            </div>
-            <div className="composer-bar">
-              <button type="button" className="tool-btn" aria-label="Add files">
-                <PlusIcon />
-              </button>
-              <button
-                type="button"
-                className="tool-btn"
-                aria-label="Select days on the chart"
-                aria-pressed={picking}
-                title="Select days on the chart"
-                onClick={() => setPicking((p) => !p)}
-              >
-                <HandIcon />
-              </button>
-              <button className="send" type="submit" aria-label="Ask" disabled={!text.trim() || !range}>
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            </div>
-          </form>
+            </motion.div>
+            <motion.button
+              layout={reduce ? false : "position"}
+              className="send"
+              type="submit"
+              aria-label="Ask"
+              disabled={!text.trim() || !range}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </motion.button>
+          </motion.form>
         </div>
       </motion.main>
 
@@ -683,6 +683,116 @@ function InputGlow({ active, settings, reduce }) {
       </div>
     </div>
   );
+}
+
+// The plus opens the usual attach menu; picking days on the chart lives here too.
+// While picking, the plus turns into the hand so you can see the mode and tap to leave it.
+const MENU = [
+  { id: "pick", label: "Select days on the chart", icon: <HandIcon /> },
+  "divider",
+  { id: "file", label: "Upload a file", icon: <ClipIcon /> },
+  { id: "photo", label: "Add photos", icon: <ImageIcon /> },
+  { id: "shot", label: "Take a screenshot", icon: <CameraIcon /> },
+];
+function PlusMenu({ picking, onPick, onStopPicking, reduce }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  const btn = useRef(null);
+  const menu = useRef(null);
+  const items = () => [...(menu.current?.querySelectorAll('[role="menuitem"]') ?? [])];
+
+  useEffect(() => {
+    if (!open) return;
+    requestAnimationFrame(() => items()[0]?.focus());
+    const down = (e) => !box.current?.contains(e.target) && setOpen(false);
+    const key = (e) => {
+      if (e.key === "Escape") { setOpen(false); btn.current?.focus(); }
+    };
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("keydown", key);
+    };
+  }, [open]);
+
+  const onMenuKey = (e) => {
+    const list = items();
+    const i = list.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); list[(i + 1) % list.length]?.focus(); }
+    if (e.key === "ArrowUp") { e.preventDefault(); list[(i - 1 + list.length) % list.length]?.focus(); }
+    if (e.key === "Tab") setOpen(false);
+  };
+  const choose = (id) => {
+    setOpen(false);
+    if (id === "pick") onPick();
+  };
+
+  return (
+    <div className="plus" ref={box}>
+      <button
+        ref={btn}
+        type="button"
+        className="tool-btn"
+        aria-label={picking ? "Stop selecting days" : "Add"}
+        aria-haspopup={picking ? undefined : "menu"}
+        aria-expanded={picking ? undefined : open}
+        aria-pressed={picking || undefined}
+        title={picking ? "Stop selecting days" : "Add"}
+        onClick={() => (picking ? onStopPicking() : setOpen((o) => !o))}
+      >
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={picking ? "hand" : "plus"}
+            className="tool-icon"
+            initial={reduce ? false : { opacity: 0, scale: 0.6 }}
+            animate={{ opacity: 1, scale: 1, rotate: open ? 45 : 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          >
+            {picking ? <HandIcon /> : <PlusIcon />}
+          </motion.span>
+        </AnimatePresence>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            ref={menu}
+            role="menu"
+            aria-label="Add to your question"
+            className="menu"
+            onKeyDown={onMenuKey}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4, transition: { duration: 0.1 } }}
+            transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+          >
+            {MENU.map((m, i) =>
+              m === "divider" ? (
+                <div key={i} className="menu-sep" role="separator" />
+              ) : (
+                <button key={m.id} type="button" role="menuitem" data-action={m.id} className="menu-item" onClick={() => choose(m.id)}>
+                  <span className="menu-icon">{m.icon}</span>
+                  {m.label}
+                </button>
+              ),
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+const ico = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+function ClipIcon() {
+  return <svg {...ico}><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>;
+}
+function ImageIcon() {
+  return <svg {...ico}><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" /></svg>;
+}
+function CameraIcon() {
+  return <svg {...ico}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>;
 }
 
 function PlusIcon() {

@@ -272,8 +272,22 @@ button { font: inherit; color: inherit; }
   .looks button:not([aria-pressed="true"]):hover { background: var(--soft); color: var(--ink); }
 }
 
-/* Top story: what you're asking and what's attached */
-.composer-top { display: grid; gap: var(--in-chip-gap, 8px); padding: 0; /* text and chip start where the plus button does */ }
+/* One row: plus, text, send. With a range attached it stacks: chip, then text, then the buttons. */
+.composer {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "plus input send";
+  align-items: center;
+  column-gap: var(--in-btn-gap, 8px);
+  row-gap: 0;
+}
+.composer.is-stacked {
+  grid-template-areas: "chip chip chip" "input input input" "plus . send";
+}
+.composer-chip { grid-area: chip; margin-bottom: var(--in-chip-gap, 8px); }
+.composer-input { grid-area: input; }
+.composer.is-stacked .composer-input { margin-bottom: var(--in-row, 12px); }
+.composer-plus { grid-area: plus; }
+.composer > .send { grid-area: send; }
 .composer-input {
   width: 100%;
   height: 36px;
@@ -286,9 +300,47 @@ button { font: inherit; color: inherit; }
   outline: none;
 }
 .composer-input::placeholder { color: var(--muted); }
-/* Bottom story: tools on the left, send on the right */
-.composer-bar { display: flex; align-items: center; gap: var(--in-btn-gap, 4px); }
-.composer-bar .send { margin-left: auto; }
+.plus { position: relative; }
+.tool-icon { display: grid; }
+
+/* Plus menu, shadcn dropdown style */
+.menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  min-width: 220px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px -8px rgba(0, 0, 0, 0.2);
+  transform-origin: bottom left;
+  display: grid;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-item:focus-visible { outline: none; background: var(--soft); }
+.menu-icon { display: grid; color: var(--muted); }
+.menu-item[data-action="pick"] .menu-icon { color: var(--accent); }
+.menu-sep { height: 1px; margin: 4px -4px; background: var(--border); }
+@media (hover: hover) and (pointer: fine) {
+  .menu-item:hover { background: var(--soft); }
+}
+
 .tool-btn {
   width: var(--in-btn, 36px);
   height: var(--in-btn, 36px);

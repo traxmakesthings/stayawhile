@@ -72,10 +72,15 @@ await sleep(500);
 await glide({ x: xAt(3), y: yAt(3) - 2 }, 500);
 await along(3, 18, 1700);
 await sleep(350);
-// 2. Pick up the hand, then drag across Christmas
-const hand = await page.locator(".tool-btn[aria-pressed]").boundingBox();
-await glide({ x: hand.x + hand.width / 2, y: hand.y + hand.height / 2 }, 650);
+// 2. Open the plus menu, pick "Select days on the chart", then drag across Christmas
+const plus = await page.locator(".composer .tool-btn").boundingBox();
+await glide({ x: plus.x + plus.width / 2, y: plus.y + plus.height / 2 }, 650);
 await sleep(120);
+await page.mouse.down(); await sleep(80); await page.mouse.up();
+await sleep(350);
+const pick = await page.locator('.menu-item[data-action="pick"]').boundingBox();
+await glide({ x: pick.x + 60, y: pick.y + pick.height / 2 }, 450);
+await sleep(150);
 await page.mouse.down(); await sleep(80); await page.mouse.up();
 await sleep(300);
 await glide({ x: xAt(23), y: yAt(23) - 2 }, 650);
