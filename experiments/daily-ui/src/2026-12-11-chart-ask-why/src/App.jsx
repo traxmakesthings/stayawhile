@@ -41,6 +41,7 @@ const SURFACES = {
   tooltipRadius: [8, 0, 16, 1],
   shadow: [0.06, 0, 0.3, 0.01],
   inputGap: [12, 0, 48, 1],
+  totalSize: [32, 16, 48, 1],
 };
 const PANEL = {
   width: [400, 320, 520, 10],
@@ -219,6 +220,7 @@ export default function App() {
         "--card-r": `${surf.cardRadius}px`,
         "--chip-r": `${surf.chipRadius}px`,
         "--input-gap": `${surf.inputGap}px`,
+        "--total-size": `${surf.totalSize}px`,
         "--shadow-a": surf.shadow,
         "--accent": chart.line,
       }}
