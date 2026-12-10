@@ -69,11 +69,12 @@ button { font: inherit; color: inherit; }
 .plot {
   position: relative;
   margin: 8px 12px 0;
-  cursor: crosshair;
+  cursor: default;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
+.plot.is-picking { cursor: crosshair; }
 .plot.is-dragging { cursor: ew-resize; }
 .plot .recharts-surface { overflow: visible; }
 .readout {
@@ -116,15 +117,16 @@ button { font: inherit; color: inherit; }
   background: var(--card);
   box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 8px 24px -12px rgba(0, 0, 0, var(--shadow-a));
   display: grid;
-  gap: 8px;
+  gap: 4px;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .composer:focus-within { border-color: var(--border-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
-.field { display: flex; align-items: center; gap: 8px; }
-.field input {
-  flex: 1;
+/* Top story: what you're asking and what's attached */
+.composer-top { display: grid; gap: 8px; padding: 4px 4px 0; }
+.composer-input {
+  width: 100%;
   height: 36px;
-  padding: 0 8px;
+  padding: 0 4px;
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -132,7 +134,30 @@ button { font: inherit; color: inherit; }
   font-family: inherit;
   outline: none;
 }
-.field input::placeholder { color: var(--muted); }
+.composer-input::placeholder { color: var(--muted); }
+/* Bottom story: tools on the left, send on the right */
+.composer-bar { display: flex; align-items: center; gap: 4px; }
+.composer-bar .send { margin-left: auto; }
+.tool-btn {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease-out;
+}
+.tool-btn:active { transform: scale(0.94); }
+.tool-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent);
+}
+.tool-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .send {
   width: 36px;
   height: 36px;
@@ -223,7 +248,7 @@ button { font: inherit; color: inherit; }
 }
 .icon-btn::after { content: ""; position: absolute; inset: -6px; }
 @media (hover: hover) and (pointer: fine) {
-  .icon-btn:hover, .chip-x:hover { background: var(--soft); color: var(--ink); }
+  .icon-btn:hover, .chip-x:hover, .tool-btn:not([aria-pressed="true"]):hover { background: var(--soft); color: var(--ink); }
   .follow-btn:hover { background: var(--soft); }
 }
 .panel-body { padding: 20px 24px 32px; overflow-y: auto; display: grid; gap: 20px; align-content: start; }
@@ -292,5 +317,5 @@ button { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .shimmer { animation: none; color: var(--muted); background: none; }
-  .composer, .send, .fake-cursor svg { transition: none; }
+  .composer, .send, .tool-btn, .fake-cursor svg { transition: none; }
 }

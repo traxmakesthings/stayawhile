@@ -154,6 +154,7 @@ export default function App() {
     onAction: (path) => path === "replay" && setReplayKey((k) => k + 1),
   });
 
+  const [picking, setPicking] = useState(false); // hand button on: drags select a range
   const [drag, setDrag] = useState(null); // { a, b } while dragging
   const [range, setRange] = useState(null); // { a, b } once attached
   const [text, setText] = useState("");
@@ -175,8 +176,16 @@ export default function App() {
     return Math.max(0, Math.min(data.length - 1, Math.round(t * (data.length - 1))));
   };
 
+  // Escape puts the hand away.
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (e) => e.key === "Escape" && setPicking(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picking]);
+
   const onPointerDown = (e) => {
-    if (e.button !== 0) return;
+    if (!picking || e.button !== 0) return;
     const i = indexAt(e.clientX);
     setDrag({ a: i, b: i });
     const move = (ev) => setDrag((d) => d && { ...d, b: indexAt(ev.clientX) });
@@ -188,6 +197,7 @@ export default function App() {
       const lo = Math.min(i, b), hi = Math.max(i, b);
       if (hi - lo >= 1) {
         setRange({ a: lo, b: hi });
+        setPicking(false);
         requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
       }
     };
@@ -249,7 +259,7 @@ export default function App() {
 
           <div
             ref={plotRef}
-            className={`plot${drag ? " is-dragging" : ""}`}
+            className={`plot${picking ? " is-picking" : ""}${drag ? " is-dragging" : ""}`}
             style={{ height: chart.height }}
             onPointerDown={onPointerDown}
           >
@@ -312,43 +322,65 @@ export default function App() {
         </section>
 
         <form className="composer" onSubmit={send}>
-          <AnimatePresence initial={false}>
-            {range && (
-              <motion.div
-                key={`${range.a}-${range.b}`}
-                className="chip"
-                initial={reduce ? false : { opacity: 0, scale: 0.95, y: 4 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-              >
-                <span className="chip-icon"><RangeIcon /></span>
-                <span className="chip-name">{rangeLabel(range.a, range.b)}</span>
-                <span className="chip-meta">
-                  {stats.days} days{stats.change != null ? `, ${signed(stats.change)}` : ""}
-                </span>
-                <button
-                  type="button"
-                  className="chip-x"
-                  aria-label="Remove range"
-                  onClick={() => setRange(null)}
+          <div className="composer-top">
+            <AnimatePresence initial={false}>
+              {range && (
+                <motion.div
+                  key={`${range.a}-${range.b}`}
+                  className="chip"
+                  initial={reduce ? false : { opacity: 0, scale: 0.95, y: 4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
                 >
-                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  </svg>
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <div className="field">
+                  <span className="chip-icon"><RangeIcon /></span>
+                  <span className="chip-name">{rangeLabel(range.a, range.b)}</span>
+                  <span className="chip-meta">
+                    {stats.days} days{stats.change != null ? `, ${signed(stats.change)}` : ""}
+                  </span>
+                  <button
+                    type="button"
+                    className="chip-x"
+                    aria-label="Remove range"
+                    onClick={() => setRange(null)}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <input
               ref={inputRef}
+              className="composer-input"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder={range ? `Ask about ${rangeLabel(range.a, range.b)}` : "Drag across the chart to pick days, then ask"}
+              placeholder={
+                range
+                  ? `Ask about ${rangeLabel(range.a, range.b)}`
+                  : picking
+                    ? "Drag across the chart to pick days"
+                    : "Pick days with the hand, then ask"
+              }
               aria-label="Ask about the selected range"
               autoComplete="off"
             />
+          </div>
+          <div className="composer-bar">
+            <button type="button" className="tool-btn" aria-label="Add files">
+              <PlusIcon />
+            </button>
+            <button
+              type="button"
+              className="tool-btn"
+              aria-label="Select days on the chart"
+              aria-pressed={picking}
+              title="Select days on the chart"
+              onClick={() => setPicking((p) => !p)}
+            >
+              <HandIcon />
+            </button>
             <button className="send" type="submit" aria-label="Ask" disabled={!text.trim() || !range}>
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
@@ -454,6 +486,27 @@ function useViewport() {
     return () => window.removeEventListener("resize", on);
   }, []);
   return s;
+}
+
+function PlusIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+// Pointing hand, index finger up.
+function HandIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M22 14a8 8 0 0 1-8 8" />
+      <path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2" />
+      <path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1" />
+      <path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10" />
+      <path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+    </svg>
+  );
 }
 
 // Only for recording the clip: headless browsers draw no cursor.

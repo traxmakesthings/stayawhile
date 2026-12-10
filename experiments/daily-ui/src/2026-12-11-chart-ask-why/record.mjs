@@ -72,8 +72,13 @@ await sleep(500);
 await glide({ x: xAt(3), y: yAt(3) - 2 }, 500);
 await along(3, 18, 1700);
 await sleep(350);
-// 2. Drag across Christmas
-await along(18, 23, 600);
+// 2. Pick up the hand, then drag across Christmas
+const hand = await page.locator(".tool-btn[aria-pressed]").boundingBox();
+await glide({ x: hand.x + hand.width / 2, y: hand.y + hand.height / 2 }, 650);
+await sleep(120);
+await page.mouse.down(); await sleep(80); await page.mouse.up();
+await sleep(300);
+await glide({ x: xAt(23), y: yAt(23) - 2 }, 650);
 await sleep(250);
 await page.mouse.down();
 await along(23, 25, 900);
@@ -81,7 +86,7 @@ await sleep(150);
 await page.mouse.up();
 await sleep(600);
 // 3. Ask
-const input = await page.locator(".field input").boundingBox();
+const input = await page.locator(".composer-input").boundingBox();
 await glide({ x: input.x + 120, y: input.y + input.height / 2 }, 600);
 await page.mouse.down(); await page.mouse.up();
 await page.keyboard.type("Why is this dip happening?", { delay: 42 });
