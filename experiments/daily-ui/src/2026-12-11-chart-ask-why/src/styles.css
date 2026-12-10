@@ -49,6 +49,7 @@ button { font: inherit; color: inherit; }
   border-radius: var(--card-r);
   box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 8px 24px -12px rgba(0, 0, 0, var(--shadow-a));
 }
+.card { padding-bottom: 12px; }
 .card-head {
   display: flex;
   justify-content: space-between;
@@ -105,16 +106,17 @@ button { font: inherit; color: inherit; }
 
 /* Composer */
 .composer {
-  margin: 12px 16px 16px;
+  margin-top: var(--input-gap);
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: calc(var(--card-r) - 2px);
-  background: var(--bg);
+  border-radius: var(--card-r);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 8px 24px -12px rgba(0, 0, 0, var(--shadow-a));
   display: grid;
   gap: 8px;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.composer:focus-within { border-color: var(--border-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+.composer:focus-within { border-color: var(--border-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
 .field { display: flex; align-items: center; gap: 8px; }
 .field input {
   flex: 1;
@@ -281,7 +283,6 @@ button { font: inherit; color: inherit; }
 @media (max-width: 600px) {
   .card-head { padding: 16px 16px 0; }
   .plot { margin: 8px 4px 0; }
-  .composer { margin: 10px 10px 10px; }
   .row { grid-template-columns: 80px minmax(0, 1fr) 40px; }
 }
 

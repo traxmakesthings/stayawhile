@@ -38,6 +38,7 @@ const SURFACES = {
   chipRadius: [8, 0, 20, 1],
   tooltipRadius: [8, 0, 16, 1],
   shadow: [0.06, 0, 0.3, 0.01],
+  inputGap: [12, 0, 48, 1],
 };
 const PANEL = {
   width: [400, 320, 520, 10],
@@ -205,6 +206,7 @@ export default function App() {
       style={{
         "--card-r": `${surf.cardRadius}px`,
         "--chip-r": `${surf.chipRadius}px`,
+        "--input-gap": `${surf.inputGap}px`,
         "--shadow-a": surf.shadow,
         "--accent": chart.line,
       }}
@@ -284,53 +286,53 @@ export default function App() {
             )}
           </div>
 
-          <form className="composer" onSubmit={send}>
-            <AnimatePresence initial={false}>
-              {range && (
-                <motion.div
-                  key={`${range.a}-${range.b}`}
-                  className="chip"
-                  initial={reduce ? false : { opacity: 0, scale: 0.95, y: 4 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-                >
-                  <span className="chip-icon"><RangeIcon /></span>
-                  <span className="chip-name">{rangeLabel(range.a, range.b)}</span>
-                  <span className="chip-meta">
-                    {stats.days} days{stats.change != null ? `, ${signed(stats.change)}` : ""}
-                  </span>
-                  <button
-                    type="button"
-                    className="chip-x"
-                    aria-label="Remove range"
-                    onClick={() => setRange(null)}
-                  >
-                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                      <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                    </svg>
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <div className="field">
-              <input
-                ref={inputRef}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={range ? `Ask about ${rangeLabel(range.a, range.b)}` : "Drag across the chart to pick days, then ask"}
-                aria-label="Ask about the selected range"
-                autoComplete="off"
-              />
-              <button className="send" type="submit" aria-label="Ask" disabled={!text.trim() || !range}>
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            </div>
-          </form>
         </section>
-        <p className="foot muted">Sample data</p>
+
+        <form className="composer" onSubmit={send}>
+          <AnimatePresence initial={false}>
+            {range && (
+              <motion.div
+                key={`${range.a}-${range.b}`}
+                className="chip"
+                initial={reduce ? false : { opacity: 0, scale: 0.95, y: 4 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+              >
+                <span className="chip-icon"><RangeIcon /></span>
+                <span className="chip-name">{rangeLabel(range.a, range.b)}</span>
+                <span className="chip-meta">
+                  {stats.days} days{stats.change != null ? `, ${signed(stats.change)}` : ""}
+                </span>
+                <button
+                  type="button"
+                  className="chip-x"
+                  aria-label="Remove range"
+                  onClick={() => setRange(null)}
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <div className="field">
+            <input
+              ref={inputRef}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={range ? `Ask about ${rangeLabel(range.a, range.b)}` : "Drag across the chart to pick days, then ask"}
+              aria-label="Ask about the selected range"
+              autoComplete="off"
+            />
+            <button className="send" type="submit" aria-label="Ask" disabled={!text.trim() || !range}>
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </form>
       </motion.main>
 
       <AnimatePresence>
