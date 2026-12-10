@@ -122,11 +122,11 @@ button { font: inherit; color: inherit; }
 }
 .composer:focus-within { border-color: var(--border-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
 /* Top story: what you're asking and what's attached */
-.composer-top { display: grid; gap: 8px; padding: 4px 4px 0; }
+.composer-top { display: grid; gap: 8px; padding: 0; /* text and chip start at the composer's 8px, same as the plus button */ }
 .composer-input {
   width: 100%;
   height: 36px;
-  padding: 0 4px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--ink);
