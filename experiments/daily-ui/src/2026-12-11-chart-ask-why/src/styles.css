@@ -111,9 +111,9 @@ button { font: inherit; color: inherit; }
 /* Composer */
 .composer {
   margin-top: var(--input-gap);
-  padding: 8px;
+  padding: 20px 24px; /* same as the chart card */
   border: 1px solid var(--border);
-  border-radius: var(--input-r, 26px);
+  border-radius: var(--input-r, 38px);
   background: var(--card);
   box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 8px 24px -12px rgba(0, 0, 0, var(--shadow-a));
   display: grid;
@@ -122,7 +122,7 @@ button { font: inherit; color: inherit; }
 }
 .composer:focus-within { border-color: var(--border-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
 /* Top story: what you're asking and what's attached */
-.composer-top { display: grid; gap: 8px; padding: 0; /* text and chip start at the composer's 8px, same as the plus button */ }
+.composer-top { display: grid; gap: 8px; padding: 0; /* text and chip start where the plus button does */ }
 .composer-input {
   width: 100%;
   height: 36px;
@@ -312,6 +312,7 @@ button { font: inherit; color: inherit; }
 @media (max-width: 600px) {
   .card-head { padding: 16px 16px 0; }
   .card { padding-bottom: 16px; }
+  .composer { padding: 16px; border-radius: calc(var(--input-r, 38px) - 4px); }
   .now-val { font-size: calc(var(--total-size, 32px) * 0.8); }
   .plot { margin: 8px 4px 0; }
   .row { grid-template-columns: 80px minmax(0, 1fr) 40px; }

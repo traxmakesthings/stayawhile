@@ -37,8 +37,8 @@ const SELECTION = {
 };
 const SURFACES = {
   cardRadius: [14, 0, 28, 1],
-  // Concentric with the 36px round buttons inside it: 18px + 8px padding.
-  inputRadius: [26, 0, 36, 1],
+  // Concentric with the 36px round buttons inside it: 18px + 20px padding (34px on phones).
+  inputRadius: [38, 0, 48, 1],
   chipRadius: [8, 0, 20, 1],
   tooltipRadius: [8, 0, 16, 1],
   shadow: [0.06, 0, 0.3, 0.01],
