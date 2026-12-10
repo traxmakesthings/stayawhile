@@ -94,6 +94,18 @@ const INPUT = {
   chipPadLeft: [8, 0, 20, 1],
   chipPadRight: [4, 0, 20, 1],
 };
+// A slow glow that drifts around the input while it's in use.
+const GLOW = {
+  on: true,
+  alwaysOn: false,
+  color: { type: "color", default: "#2563eb" },
+  color2: { type: "color", default: "#8b5cf6" },
+  speed: [4, 0, 30, 0.5], // laps of the box per minute
+  randomness: [0.5, 0, 1, 0.01],
+  intensity: [0.5, 0, 1, 0.01],
+  reach: [20, 0, 80, 1], // how far past the edge it spills
+  size: [180, 40, 480, 5],
+};
 const PANEL = {
   width: [400, 320, 520, 10],
   slide: { type: "easing", duration: 0.32, ease: [0.23, 1, 0.32, 1] },
@@ -198,6 +210,7 @@ function AxisTick({ x, y, payload, index }) {
 export default function App() {
   const reduce = useReducedMotion();
   const lookCtl = useDialKitController("Look", LOOK);
+  const glow = useDialKit("Glow", GLOW);
   const look = lookCtl.values;
   const chart = useDialKit("Chart", CHART);
   const sel = useDialKit("Selection", SELECTION);
@@ -228,6 +241,7 @@ export default function App() {
   const [drag, setDrag] = useState(null); // { a, b } while dragging
   const [range, setRange] = useState(null); // { a, b } once attached
   const [text, setText] = useState("");
+  const [focused, setFocused] = useState(false);
   const [asked, setAsked] = useState(null); // { q, range }
   const [phase, setPhase] = useState("idle"); // thinking | answered
   const plotRef = useRef(null);
@@ -405,73 +419,81 @@ export default function App() {
           </div>
         </section>
 
-        <form className="composer" onSubmit={send}>
-          <div className="composer-top">
-            <AnimatePresence initial={false}>
-              {range && (
-                <motion.div
-                  key={`${range.a}-${range.b}`}
-                  className="chip"
-                  initial={reduce ? false : { opacity: 0, scale: 0.95, y: 4 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-                >
-                  <span className="chip-icon"><RangeIcon /></span>
-                  <span className="chip-name">{rangeLabel(range.a, range.b)}</span>
-                  <span className="chip-meta">
-                    {stats.days} days{stats.change != null ? `, ${signed(stats.change)}` : ""}
-                  </span>
-                  <button
-                    type="button"
-                    className="chip-x"
-                    aria-label="Remove range"
-                    onClick={() => setRange(null)}
-                  >
-                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                      <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                    </svg>
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <input
-              ref={inputRef}
-              className="composer-input"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={
-                range
-                  ? `Ask about ${rangeLabel(range.a, range.b)}`
-                  : picking
-                    ? "Drag across the chart to pick days"
-                    : "Pick days with the hand, then ask"
-              }
-              aria-label="Ask about the selected range"
-              autoComplete="off"
-            />
-          </div>
-          <div className="composer-bar">
-            <button type="button" className="tool-btn" aria-label="Add files">
-              <PlusIcon />
-            </button>
-            <button
-              type="button"
-              className="tool-btn"
-              aria-label="Select days on the chart"
-              aria-pressed={picking}
-              title="Select days on the chart"
-              onClick={() => setPicking((p) => !p)}
+        <div className="composer-wrap">
+          <InputGlow active={glow.on && (glow.alwaysOn || focused || !!range || !!text)} settings={glow} reduce={reduce} />
+          <form
+              className="composer"
+              onSubmit={send}
+              onFocus={() => setFocused(true)}
+              onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}
             >
-              <HandIcon />
-            </button>
-            <button className="send" type="submit" aria-label="Ask" disabled={!text.trim() || !range}>
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </div>
-        </form>
+            <div className="composer-top">
+              <AnimatePresence initial={false}>
+                {range && (
+                  <motion.div
+                    key={`${range.a}-${range.b}`}
+                    className="chip"
+                    initial={reduce ? false : { opacity: 0, scale: 0.95, y: 4 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                  >
+                    <span className="chip-icon"><RangeIcon /></span>
+                    <span className="chip-name">{rangeLabel(range.a, range.b)}</span>
+                    <span className="chip-meta">
+                      {stats.days} days{stats.change != null ? `, ${signed(stats.change)}` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      className="chip-x"
+                      aria-label="Remove range"
+                      onClick={() => setRange(null)}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                        <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              <input
+                ref={inputRef}
+                className="composer-input"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={
+                  range
+                    ? `Ask about ${rangeLabel(range.a, range.b)}`
+                    : picking
+                      ? "Drag across the chart to pick days"
+                      : "Pick days with the hand, then ask"
+                }
+                aria-label="Ask about the selected range"
+                autoComplete="off"
+              />
+            </div>
+            <div className="composer-bar">
+              <button type="button" className="tool-btn" aria-label="Add files">
+                <PlusIcon />
+              </button>
+              <button
+                type="button"
+                className="tool-btn"
+                aria-label="Select days on the chart"
+                aria-pressed={picking}
+                title="Select days on the chart"
+                onClick={() => setPicking((p) => !p)}
+              >
+                <HandIcon />
+              </button>
+              <button className="send" type="submit" aria-label="Ask" disabled={!text.trim() || !range}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </form>
+        </div>
       </motion.main>
 
       <AnimatePresence>
@@ -586,6 +608,81 @@ function useViewport() {
     return () => window.removeEventListener("resize", on);
   }, []);
   return s;
+}
+
+// Soft blobs riding the input's edge. The box itself covers their middles, so only the spill shows.
+// Randomness adds wander to each blob's pace, position, size and brightness so it never loops.
+function InputGlow({ active, settings, reduce }) {
+  const wrap = useRef(null);
+  const blobs = useRef([]);
+  const live = useRef(settings);
+  live.current = settings;
+  const N = 4;
+  const seeds = useRef(Array.from({ length: N }, () => [Math.random(), Math.random(), Math.random(), Math.random()]));
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (active) setVisible(true);
+    else {
+      const t = setTimeout(() => setVisible(false), 700); // let the fade finish before stopping
+      return () => clearTimeout(t);
+    }
+  }, [active]);
+
+  useEffect(() => {
+    if (!visible) return;
+    let raf;
+    let pos = seeds.current.map((_, i) => i / N);
+    let last = performance.now();
+    const t0 = last;
+    const frame = (now) => {
+      const g = live.current;
+      const el = wrap.current;
+      if (!el) return;
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const per = 2 * (w + h);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = (now - t0) / 1000;
+      const r = g.randomness;
+      blobs.current.forEach((b, i) => {
+        if (!b) return;
+        const [a, c, d, e] = seeds.current[i];
+        const pace = 1 + r * (a - 0.5) * 1.4 + r * 0.6 * Math.sin(t * (0.21 + c * 0.3) + e * 6.28);
+        if (!reduce) pos[i] = (pos[i] + (g.speed / 60) * pace * dt + 1) % 1;
+        const along = (pos[i] + r * 0.06 * Math.sin(t * (0.5 + d * 0.5) + a * 6.28) + 1) % 1;
+        // walk the perimeter: top, right, bottom, left
+        let x, y, p = along * per;
+        if (p < w) { x = p; y = 0; }
+        else if ((p -= w) < h) { x = w; y = p; }
+        else if ((p -= h) < w) { x = w - p; y = h; }
+        else { p -= w; x = 0; y = h - p; }
+        const scale = 1 + r * 0.45 * Math.sin(t * (0.37 + e * 0.4) + c * 6.28);
+        const glowA = 1 - r * 0.55 * (0.5 + 0.5 * Math.sin(t * (0.3 + a * 0.5) + d * 6.28));
+        const sz = g.size * Math.max(0.3, scale);
+        b.style.width = b.style.height = `${sz}px`;
+        b.style.transform = `translate(${x - sz / 2}px, ${y - sz / 2}px)`;
+        b.style.opacity = glowA;
+        b.style.background = `radial-gradient(closest-side, ${i % 2 ? g.color2 : g.color}, transparent)`;
+      });
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [visible, reduce]);
+
+  return (
+    <div
+      ref={wrap}
+      className="glow"
+      aria-hidden="true"
+      style={{ opacity: active ? settings.intensity : 0, "--glow-reach": `${settings.reach}px` }}
+    >
+      <div className="glow-clip">
+        {visible && Array.from({ length: N }, (_, i) => <span key={i} ref={(n) => (blobs.current[i] = n)} />)}
+      </div>
+    </div>
+  );
 }
 
 function PlusIcon() {

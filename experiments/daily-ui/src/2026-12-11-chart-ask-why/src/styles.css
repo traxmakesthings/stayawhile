@@ -109,6 +109,29 @@ button { font: inherit; color: inherit; }
 .tip-val { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* Composer */
+/* Glow sits behind the input; the input's own fill hides its middle */
+.composer-wrap { position: relative; margin-top: var(--input-gap); isolation: isolate; }
+.glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+}
+.glow-clip {
+  position: absolute;
+  inset: calc(var(--glow-reach, 20px) * -1);
+  border-radius: calc(var(--input-r, 34px) + var(--glow-reach, 20px));
+  overflow: hidden;
+  filter: blur(calc(var(--glow-reach, 20px) * 0.6));
+}
+.glow-clip span {
+  position: absolute;
+  left: var(--glow-reach, 20px);
+  top: var(--glow-reach, 20px);
+  border-radius: 50%;
+  will-change: transform, opacity;
+}
 .composer {
   /* Per-look knobs. DialKit's Look panel sets the numbers; .page[data-look] sets the colours. */
   --in-base: var(--card);
@@ -119,7 +142,7 @@ button { font: inherit; color: inherit; }
   --in-extra: 0 0 #0000;
   --in-drop: 0 1px 2px color-mix(in srgb, var(--in-sc) calc(var(--in-sa, 0.06) * 60%), transparent),
     0 var(--in-sy, 8px) var(--in-sb, 24px) -12px color-mix(in srgb, var(--in-sc) calc(var(--in-sa, 0.06) * 100%), transparent);
-  margin-top: var(--input-gap);
+  position: relative;
   padding: var(--in-pad, 16px);
   border: var(--in-bw) solid var(--in-border);
   border-radius: var(--input-r, 34px);
@@ -448,4 +471,5 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .shimmer { animation: none; color: var(--muted); background: none; }
   .composer, .send, .tool-btn, .fake-cursor svg, .page, .card, .looks button { transition: none; }
+  .glow { transition-duration: 200ms; }
 }
