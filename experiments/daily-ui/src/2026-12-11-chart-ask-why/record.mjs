@@ -14,7 +14,7 @@ const frames = path.join(here, ".frames");
 fs.rmSync(frames, { recursive: true, force: true });
 fs.mkdirSync(frames);
 
-const N = 30, LO = 1.8, HI = 3.8; // data length and the chart's y domain (src/data.js, src/App.jsx)
+const N = 31, LO = 5000, HI = 14000; // data length and the chart's y domain (src/data.js, src/App.jsx)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -26,7 +26,7 @@ await page.evaluate(() => document.fonts.ready);
 await sleep(600);
 
 const box = await page.locator(".plot").boundingBox();
-const data = [3.38, 3.42, 3.35, 3.46, 3.41, 3.37, 3.44, 3.39, 3.47, 3.43, 2.91, 2.43, 2.21, 2.29, 2.62];
+const data = [12584, 13083, 12427, 12384, 11964, 8280, 7196, 11773, 12419, 12203, 12042, 12001, 8596, 7291, 12013, 12748, 12684, 12816, 12714, 8465, 7382, 12799, 12604, 9308, 6749, 10386];
 const plotTop = box.y + 16, plotH = box.height - 16 - 30;
 const xAt = (i) => box.x + 12 + (i / (N - 1)) * (box.width - 24);
 const yAt = (i) => plotTop + (1 - (data[Math.round(i)] - LO) / (HI - LO)) * plotH;
@@ -67,16 +67,16 @@ cdp.on("Page.screencastFrame", async ({ data: img, metadata, sessionId }) => {
 await cdp.send("Page.startScreencast", { format: "jpeg", quality: 95, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
 const t0 = Date.now() / 1000;
 
-// 1. Hover the curve
+// 1. Hover the curve (weekly dips)
 await sleep(500);
 await glide({ x: xAt(3), y: yAt(3) - 2 }, 500);
-await along(3, 8, 1500);
+await along(3, 18, 1700);
 await sleep(350);
-// 2. Drag across the dip
-await along(8, 10, 500);
+// 2. Drag across Christmas
+await along(18, 23, 600);
 await sleep(250);
 await page.mouse.down();
-await along(10, 14, 1100);
+await along(23, 25, 900);
 await sleep(150);
 await page.mouse.up();
 await sleep(600);

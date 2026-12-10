@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { DialRoot, useDialKit } from "dialkit";
-import { data, rangeLabel, rangeStats } from "./data.js";
+import { data, DIP, rangeLabel, rangeStats, SOURCE, TOTAL, weekAgo } from "./data.js";
 
 const CLIP = /clip/.test(location.hash + location.search);
 const MARGIN = { top: 16, right: 12, bottom: 0, left: 12 };
@@ -61,7 +61,7 @@ function toMotion(t, reduce) {
 
 // ---- Small pieces ---------------------------------------------------------
 
-const pct = (v) => `${v.toFixed(2)}%`;
+const num = (v) => Math.round(v).toLocaleString("en-US");
 const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v * 100))}%`;
 
 function ChartTip({ active, payload, color, radius }) {
@@ -69,11 +69,11 @@ function ChartTip({ active, payload, color, radius }) {
   const p = payload[0].payload;
   return (
     <div className="tip" style={{ borderRadius: radius }}>
-      <div className="tip-date">{p.date}, 2026</div>
+      <div className="tip-date">{p.weekday}, {p.date}, 2014</div>
       <div className="tip-row">
         <span className="tip-dot" style={{ background: color }} />
-        <span className="tip-name">Conversion</span>
-        <span className="tip-val">{pct(p.value)}</span>
+        <span className="tip-name">Births</span>
+        <span className="tip-val">{num(p.value)}</span>
       </div>
     </div>
   );
@@ -89,34 +89,44 @@ function RangeIcon() {
 }
 
 function answerFor(range, stats) {
+  const dayRows = (from, to) =>
+    data.slice(from, to + 1).slice(0, 4).map((d) => ({ name: `${d.weekday}, ${d.date}`, v: weekAgo(d.i), hot: d.i === 24 })).filter((r) => r.v != null);
   if (stats.overlapsDip) {
+    const xmas = data[24];
     return {
-      title: "An iOS release hid the Apple Pay button",
-      body: `Conversion fell from about 3.4% to a low of ${pct(stats.low.value)} on ${stats.low.date}. Nearly all of the drop is on iOS: version 4.12 went out on Oct 22, and in that build the Apple Pay button didn't show on carts with a promo code.`,
-      rowsLabel: "Change in conversion against the week before",
-      rows: [
-        { name: "iOS app", v: -0.41, hot: true },
-        { name: "Android app", v: -0.03 },
-        { name: "Web", v: -0.02 },
-      ],
-      note: "Conversion was back to normal on Oct 27, the day 4.12.1 reached most iOS users. That's roughly 1,180 orders missed over five days.",
-      follow: ["Compare iOS app versions", "Show carts with a promo code"],
+      title: "Christmas was the quietest day of the month for births",
+      body: `${num(xmas.value)} babies were born in the US on Christmas Day, ${Math.round(-weekAgo(24) * 100)}% fewer than on the Thursday before. Fewer C-sections and inductions get scheduled on holidays, so many of those births happen on the days around them instead.`,
+      rowsLabel: "Change against the same weekday a week earlier",
+      rows: dayRows(DIP.from, DIP.to),
+      note: "A 2020 NBER study of US births counted 18% fewer births on and just after major holidays, with C-sections about half of that drop. The births moved to the days before and after rather than disappearing.",
+      follow: ["Compare with New Year's Day", "Why do weekends dip too?"],
+    };
+  }
+  if (stats.weekends) {
+    return {
+      title: "That's the weekend rhythm",
+      body: `December's Saturdays and Sundays averaged about ${num(avgOf((d) => d.weekend))} births a day, against ${num(avgOf((d) => !d.weekend))} on weekdays. Very few C-sections or inductions are scheduled on weekends, so births bunch up Monday to Friday.`,
+      rowsLabel: "Change against the same weekday a week earlier",
+      rows: dayRows(range.a, range.b),
+      note: "Every week of December 2014 shows the same dip. Try selecting Christmas to see a much deeper one.",
+      follow: ["Show weekdays only", "Compare with December 2013"],
     };
   }
   return {
     title: "Nothing unusual in these days",
-    body: `Conversion averaged ${pct(stats.mean)} across ${stats.days} days${
-      stats.change != null ? `, ${signed(stats.change)} against the week before` : ""
-    }. No platform, release or campaign moved it more than a point or two.`,
-    rowsLabel: "Change in conversion against the week before",
-    rows: [
-      { name: "iOS app", v: 0.01 },
-      { name: "Android app", v: 0.0 },
-      { name: "Web", v: -0.01 },
-    ],
-    note: "Try selecting the dip around Oct 22 to see what changed there.",
-    follow: ["Break this down by country", "Compare with last month"],
+    body: `These ${stats.days} weekdays averaged ${num(stats.mean)} births a day${
+      stats.change != null ? `, ${signed(stats.change)} against the same days a week earlier` : ""
+    }. That's a normal December weekday in the US.`,
+    rowsLabel: "Change against the same weekday a week earlier",
+    rows: dayRows(range.a, range.b),
+    note: "Try selecting Christmas, Dec 24 to 26, to see the biggest dip of the month.",
+    follow: ["Compare with December 2013", "Show the busiest day"],
   };
+}
+
+function avgOf(pred) {
+  const xs = data.filter(pred);
+  return xs.reduce((s, d) => s + d.value, 0) / xs.length;
 }
 
 // ---- App ------------------------------------------------------------------
@@ -215,12 +225,12 @@ export default function App() {
         <section className="card" aria-labelledby="chart-title">
           <header className="card-head">
             <div>
-              <h1 id="chart-title">Checkout conversion</h1>
-              <p className="muted">Share of sessions that ended in an order, last 30 days</p>
+              <h1 id="chart-title">Babies born in the US each day</h1>
+              <p className="muted">December 2014</p>
             </div>
             <div className="now">
-              <span className="now-val">{pct(data[data.length - 1].value)}</span>
-              <span className="muted">today</span>
+              <span className="now-val">{num(TOTAL)}</span>
+              <span className="muted">in the month</span>
             </div>
           </header>
 
@@ -247,7 +257,7 @@ export default function App() {
                   minTickGap={28}
                   tick={{ fill: "var(--muted)", fontSize: 12 }}
                 />
-                <YAxis hide domain={[1.8, 3.8]} />
+                <YAxis hide domain={[5000, 14000]} />
                 {band && (
                   <ReferenceArea
                     x1={data[band.a].date}
@@ -285,7 +295,9 @@ export default function App() {
               </div>
             )}
           </div>
-
+          <p className="credit muted">
+            Data: <a href={SOURCE.href} target="_blank" rel="noreferrer">{SOURCE.label}</a>
+          </p>
         </section>
 
         <form className="composer" onSubmit={send}>
@@ -365,7 +377,7 @@ export default function App() {
 
               {phase === "thinking" ? (
                 <div className="thinking" aria-live="polite">
-                  <span className="shimmer">Reading {asked.stats.days} days of checkout data</span>
+                  <span className="shimmer">Reading {asked.stats.days} days of birth records</span>
                   <div className="skel" style={{ width: "92%" }} />
                   <div className="skel" style={{ width: "78%" }} />
                   <div className="skel" style={{ width: "85%" }} />
@@ -375,7 +387,7 @@ export default function App() {
                   {[
                     <h2 key="t">{answer.title}</h2>,
                     <p key="b">{answer.body}</p>,
-                    <div key="r" className="rows">
+                    answer.rows.length > 0 && <div key="r" className="rows">
                       <div className="rows-label muted">{answer.rowsLabel}</div>
                       {answer.rows.map((r) => (
                         <div className="row" key={r.name}>
@@ -383,7 +395,7 @@ export default function App() {
                           <span className="row-track">
                             <span
                               className={`row-bar${r.hot ? " hot" : ""}`}
-                              style={{ width: `${Math.max(2, Math.abs(r.v) / 0.45 * 100)}%` }}
+                              style={{ width: `${Math.max(2, Math.abs(r.v) / 0.5 * 100)}%` }}
                             />
                           </span>
                           <span className={`row-val${r.hot ? " hot" : ""}`}>{signed(r.v)}</span>
@@ -408,7 +420,9 @@ export default function App() {
                       {el}
                     </motion.div>
                   ))}
-                  <p className="foot muted">Sample data, written as an example answer.</p>
+                  <p className="foot muted">
+                    Sources: daily births from the {SOURCE.label}; the holiday finding is from NBER working paper 27326 (Jacobson, Kogelnik and Royer, 2020).
+                  </p>
                 </div>
               )}
             </div>

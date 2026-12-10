@@ -1,10 +1,10 @@
 # Ask why about a dip
 
-> A shadcn-style area chart where you drag across the curve to pick a range, the range drops into an AI input as a chip, and a side panel explains what happened.
+> A shadcn-style area chart of US births per day where you drag across the curve to pick a range, the range drops into an AI input as a chip, and a side panel explains what happened.
 
 - **Day:** 2026-12-11
 - **Stack:** React 18, Vite, Recharts (the library behind shadcn/ui charts), motion, DialKit 2.3.0
-- **Data:** sample data only (30 days of checkout conversion with a dip on Oct 22–26)
+- **Data:** real US daily births for December 2014, from the Social Security Administration via FiveThirtyEight's births dataset (github.com/fivethirtyeight/data/tree/master/births). The Christmas dip explanation follows NBER working paper 27326 (Jacobson, Kogelnik and Royer, 2020).
 
 ## Run
 
