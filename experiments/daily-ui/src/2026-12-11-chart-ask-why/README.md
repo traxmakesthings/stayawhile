@@ -1,0 +1,27 @@
+# Ask why about a dip
+
+> A shadcn-style area chart where you drag across the curve to pick a range, the range drops into an AI input as a chip, and a side panel explains what happened.
+
+- **Day:** 2026-12-11
+- **Stack:** React 18, Vite, Recharts (the library behind shadcn/ui charts), motion, DialKit 2.3.0
+- **Data:** sample data only (30 days of checkout conversion with a dip on Oct 22–26)
+
+## Run
+
+```
+npm install
+npm run dev      # DialKit panel bottom-left; Save changes writes tuned values into src/App.jsx
+npm run build    # one self-contained dist/index.html, published as the claude.ai artifact
+npm run clip     # builds, then records ../../public/2026-12-11-chart-ask-why.mp4
+```
+
+`npm run clip` needs Chromium for Playwright (`npx playwright install chromium`) and ffmpeg.
+
+## DialKit panels
+
+- **Chart:** line color, stroke, gradient top and bottom, curve type, grid, height
+- **Selection:** band color, band opacity, dashed edges
+- **Surfaces:** card, chip and tooltip radius, shadow strength
+- **Answer panel:** width, slide easing and duration, thinking time, reveal stagger, replay
+
+The DialKit panel ships in the build (`productionEnabled`) so it can be tuned from the published page. Add `#clip` to the URL to hide it and show a recording cursor.
