@@ -63,7 +63,7 @@ button { font: inherit; color: inherit; }
 .card-head h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; }
 .card-head p { font-size: 14px; }
 .now { text-align: right; display: grid; font-size: 13px; }
-.now-val { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.now-val { font-size: 32px; line-height: 43px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 
 /* Plot */
 .plot {
@@ -285,6 +285,7 @@ button { font: inherit; color: inherit; }
 
 @media (max-width: 600px) {
   .card-head { padding: 16px 16px 0; }
+  .now-val { font-size: 26px; }
   .plot { margin: 8px 4px 0; }
   .row { grid-template-columns: 80px minmax(0, 1fr) 40px; }
 }
