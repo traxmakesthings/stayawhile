@@ -1,6 +1,6 @@
 # Ask why about a dip
 
-> A shadcn-style area chart of US births per day where you pick "Select days on the chart" from the plus menu, drag across the curve to pick a range, the range drops into an AI input as a chip, and a side panel explains what happened.
+> A shadcn-style area chart of US births per day where you pick "Select" from the plus menu, drag across the curve to pick a range, the range drops into an AI input as a chip, and a side panel explains what happened.
 
 - **Day:** 2026-12-11
 - **Stack:** React 18, Vite, Recharts (the library behind shadcn/ui charts), motion, DialKit 2.3.0

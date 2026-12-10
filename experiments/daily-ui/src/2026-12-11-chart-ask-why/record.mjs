@@ -72,7 +72,7 @@ await sleep(500);
 await glide({ x: xAt(3), y: yAt(3) - 2 }, 500);
 await along(3, 18, 1700);
 await sleep(350);
-// 2. Open the plus menu, pick "Select days on the chart", then drag across Christmas
+// 2. Open the plus menu, pick "Select", then drag across Christmas
 const plus = await page.locator(".composer .tool-btn").boundingBox();
 await glide({ x: plus.x + plus.width / 2, y: plus.y + plus.height / 2 }, 650);
 await sleep(120);

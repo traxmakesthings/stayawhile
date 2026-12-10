@@ -688,8 +688,7 @@ function InputGlow({ active, settings, reduce }) {
 // The plus opens the usual attach menu; picking days on the chart lives here too.
 // While picking, the plus turns into the hand so you can see the mode and tap to leave it.
 const MENU = [
-  { id: "pick", label: "Select days on the chart", icon: <HandIcon /> },
-  "divider",
+  { id: "pick", label: "Select", icon: <HandIcon size={16} /> },
   { id: "file", label: "Upload a file", icon: <ClipIcon /> },
   { id: "photo", label: "Add photos", icon: <ImageIcon /> },
   { id: "shot", label: "Take a screenshot", icon: <CameraIcon /> },
@@ -804,9 +803,9 @@ function PlusIcon() {
 }
 
 // Pointing hand, index finger up.
-function HandIcon() {
+function HandIcon({ size = 18 }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M22 14a8 8 0 0 1-8 8" />
       <path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2" />
       <path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1" />

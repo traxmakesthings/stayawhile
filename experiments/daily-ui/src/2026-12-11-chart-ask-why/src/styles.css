@@ -335,7 +335,6 @@ button { font: inherit; color: inherit; }
 }
 .menu-item:focus-visible { outline: none; background: var(--soft); }
 .menu-icon { display: grid; color: var(--muted); }
-.menu-item[data-action="pick"] .menu-icon { color: var(--accent); }
 .menu-sep { height: 1px; margin: 4px -4px; background: var(--border); }
 @media (hover: hover) and (pointer: fine) {
   .menu-item:hover { background: var(--soft); }
