@@ -16,6 +16,8 @@ import { data, DIP, rangeLabel, rangeStats, SOURCE, TOTAL, weekAgo } from "./dat
 
 const CLIP = /clip/.test(location.hash + location.search);
 const MARGIN = { top: 16, right: 12, bottom: 0, left: 12 };
+// Evenly spaced axis labels, every 5 days from the 1st to the 31st.
+const TICKS = data.filter((d) => d.i % 5 === 0).map((d) => d.date);
 
 // ---- DialKit panels -------------------------------------------------------
 
@@ -254,7 +256,8 @@ export default function App() {
                   tickLine={false}
                   axisLine={false}
                   tickMargin={10}
-                  minTickGap={28}
+                  ticks={TICKS}
+                  interval={0}
                   tick={{ fill: "var(--muted)", fontSize: 12 }}
                 />
                 <YAxis hide domain={[5000, 14000]} />
