@@ -49,7 +49,7 @@ button { font: inherit; color: inherit; }
   border-radius: var(--card-r);
   box-shadow: 0 1px 2px rgba(0, 0, 0, var(--shadow-a)), 0 8px 24px -12px rgba(0, 0, 0, var(--shadow-a));
 }
-.card { padding-bottom: 16px; }
+.card { padding-bottom: 20px; } /* same as .card-head top padding */
 .credit { font-size: 12px; padding: 4px 24px 12px; }
 .credit a { color: inherit; text-underline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .credit a:hover { color: var(--ink); } }
@@ -311,6 +311,7 @@ button { font: inherit; color: inherit; }
 
 @media (max-width: 600px) {
   .card-head { padding: 16px 16px 0; }
+  .card { padding-bottom: 16px; }
   .now-val { font-size: calc(var(--total-size, 32px) * 0.8); }
   .plot { margin: 8px 4px 0; }
   .row { grid-template-columns: 80px minmax(0, 1fr) 40px; }
