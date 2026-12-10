@@ -19,12 +19,13 @@ npm run clip     # builds, then records ../../public/2026-12-11-chart-ask-why.mp
 
 ## DialKit panels
 
-- **Look:** variation picker (0 is the reference, 1 to 8 are takes on how the input sits against the card), plus input shadow strength, offset and blur, blue tint and glass blur. Picking a variation also moves the Surfaces and Input dials it uses. The numbered pill at the bottom of the page switches variations too.
+- **Brand:** the one brand colour, light teal (#2dd4bf). The curve, area, tooltip dot, send button, focus ring and glow all follow it.
+- **Look:** variation picker (0 is the reference, 1 to 8 are takes on how the input sits against the card), plus input shadow strength, offset and blur, brand tint and glass blur. Picking a variation also moves the Surfaces and Input dials it uses. The numbered pill at the bottom of the page switches variations too.
 - **Chart:** line color, stroke, gradient top and bottom, curve type, grid, height
 - **Selection:** band color, band opacity, dashed edges
 - **Surfaces:** card, chip and tooltip radius, shadow strength, size of the month total
 - **Input:** gap above the input, padding on each side, gap between the text and button rows, gap between the chip and the text, gap between the plus, the text and send, button size and radius, outer radius (or keep it concentric with the buttons), chip padding
-- **Glow:** on/off, always on, two colours, speed (laps per minute), randomness, intensity, reach past the edge, blob size. It fades in while the input is focused, holds a range or has text.
+- **Glow:** on/off, always on, follow brand (tints and shades of the brand) or three colours of your own, speed (laps per minute), randomness, bloom intensity, bright edge width, reach past the edge, blob size. While it runs, the input's edge turns brand teal with a gradient that turns around it. It fades in while the input is focused, holds a range or has text.
 - **Answer panel:** width, slide easing and duration, thinking time, reveal stagger, replay
 
 The DialKit panel ships in the build (`productionEnabled`) so it can be tuned from the published page. Add `#clip` to the URL to hide it and show a recording cursor.

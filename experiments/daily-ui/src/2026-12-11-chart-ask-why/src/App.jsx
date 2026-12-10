@@ -21,8 +21,11 @@ const TICKS = data.filter((d) => d.i % 5 === 0).map((d) => d.date);
 
 // ---- DialKit panels -------------------------------------------------------
 
+// One brand colour. The chart, send, focus and glow all come from it.
+const BRAND = {
+  color: { type: "color", default: "#2dd4bf" },
+};
 const CHART = {
-  line: "#2563eb",
   stroke: [2, 1, 4, 0.25],
   fillTop: [0.32, 0, 1, 0.01],
   fillBottom: [0.02, 0, 0.5, 0.01],
@@ -30,9 +33,10 @@ const CHART = {
   grid: true,
   height: [260, 180, 380, 10],
 };
+// Light grey, so the brand stays on the data. The select button's pressed fill matches it.
 const SELECTION = {
-  band: "#2563eb",
-  opacity: [0.12, 0, 0.5, 0.01],
+  band: "#a3a3a3",
+  opacity: [0.2, 0, 0.6, 0.01],
   edges: true,
 };
 const SURFACES = {
@@ -49,7 +53,7 @@ const LOOKS = [
   { value: "lifted", label: "1 · Lifted" },
   { value: "well", label: "2 · Well" },
   { value: "dock", label: "3 · Dark dock" },
-  { value: "tint", label: "4 · Blue tint" },
+  { value: "tint", label: "4 · Teal tint" },
   { value: "docked", label: "5 · Docked tray" },
   { value: "glass", label: "6 · Glass" },
   { value: "stone", label: "7 · Stone outline" },
@@ -94,18 +98,40 @@ const INPUT = {
   chipPadLeft: [8, 0, 20, 1],
   chipPadRight: [4, 0, 20, 1],
 };
-// A slow glow that drifts around the input while it's in use.
+// A slow glow that drifts around the input while it's in use: a thin edge that shifts
+// between tints and shades of the brand, and a soft bloom spilling past it.
+// With followBrand on, the three colours come from the brand; turn it off to pick your own.
 const GLOW = {
   on: true,
   alwaysOn: false,
-  color: { type: "color", default: "#2563eb" },
-  color2: { type: "color", default: "#8b5cf6" },
+  followBrand: true,
+  color: { type: "color", default: "#2dd4bf" },
+  color2: { type: "color", default: "#99f6e4" },
+  color3: { type: "color", default: "#0f9f8f" },
   speed: [4, 0, 30, 0.5], // laps of the box per minute
   randomness: [0.5, 0, 1, 0.01],
-  intensity: [0.5, 0, 1, 0.01],
-  reach: [20, 0, 80, 1], // how far past the edge it spills
+  intensity: [0.55, 0, 1, 0.01], // bloom strength
+  edge: [1.5, 0, 4, 0.5], // width of the bright edge, 0 for none
+  reach: [22, 0, 80, 1], // how far past the edge it spills
   size: [180, 40, 480, 5],
 };
+
+// Hex mix: t of the way from a to b.
+function mixHex(a, b, t) {
+  const p = (h) => {
+    h = h.replace("#", "");
+    if (h.length === 3) h = h.replace(/./g, "$&$&");
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  };
+  const x = p(a), y = p(b);
+  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+const brandTones = (hex) => ({
+  base: hex,
+  tint: mixHex(hex, "#ffffff", 0.55),
+  shade: mixHex(hex, "#000000", 0.28),
+  ink: mixHex(hex, "#000000", 0.8), // icon on a brand fill
+});
 const PANEL = {
   width: [400, 320, 520, 10],
   slide: { type: "easing", duration: 0.32, ease: [0.23, 1, 0.32, 1] },
@@ -209,8 +235,13 @@ function AxisTick({ x, y, payload, index }) {
 
 export default function App() {
   const reduce = useReducedMotion();
+  const brand = useDialKit("Brand", BRAND);
+  const tones = brandTones(brand.color);
   const lookCtl = useDialKitController("Look", LOOK);
-  const glow = useDialKit("Glow", GLOW);
+  const glowDials = useDialKit("Glow", GLOW);
+  const glow = glowDials.followBrand
+    ? { ...glowDials, color: tones.base, color2: tones.tint, color3: tones.shade }
+    : glowDials;
   const look = lookCtl.values;
   const chart = useDialKit("Chart", CHART);
   const sel = useDialKit("Selection", SELECTION);
@@ -313,6 +344,7 @@ export default function App() {
   const shift = asked && canShift ? Math.max(0, need) : 0;
   const tr = toMotion(panel.slide, reduce);
 
+  const glowing = glow.on && (glow.alwaysOn || focused || !!range || !!text);
   const stats = range ? rangeStats(range.a, range.b) : null;
   const answer = asked ? answerFor(asked.range, asked.stats) : null;
   const gradId = "fill-grad";
@@ -340,7 +372,11 @@ export default function App() {
         "--chip-pad": `0 ${inp.chipPadRight}px 0 ${inp.chipPadLeft}px`,
         "--total-size": `${surf.totalSize}px`,
         "--shadow-a": surf.shadow,
-        "--accent": chart.line,
+        "--brand": brand.color,
+        "--brand-ink": tones.ink,
+        "--accent": brand.color,
+        "--sel": sel.band,
+        "--sel-a": `${Math.round(sel.opacity * 100)}%`,
       }}
     >
       <motion.main ref={mainRef} className="main" animate={{ x: -shift }} transition={tr}>
@@ -365,8 +401,8 @@ export default function App() {
               <AreaChart data={data} margin={MARGIN}>
                 <defs>
                   <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={chart.line} stopOpacity={chart.fillTop} />
-                    <stop offset="95%" stopColor={chart.line} stopOpacity={chart.fillBottom} />
+                    <stop offset="5%" stopColor={brand.color} stopOpacity={chart.fillTop} />
+                    <stop offset="95%" stopColor={brand.color} stopOpacity={chart.fillBottom} />
                   </linearGradient>
                 </defs>
                 {chart.grid && <CartesianGrid vertical={false} stroke="var(--border)" />}
@@ -398,16 +434,16 @@ export default function App() {
                   active={drag ? false : undefined}
                   cursor={{ stroke: "var(--border-strong)", strokeWidth: 1 }}
                   isAnimationActive={false}
-                  content={<ChartTip color={chart.line} radius={surf.tooltipRadius} />}
+                  content={<ChartTip color={brand.color} radius={surf.tooltipRadius} />}
                 />
                 <Area
                   dataKey="value"
                   type={chart.curve}
-                  stroke={chart.line}
+                  stroke={brand.color}
                   strokeWidth={chart.stroke}
                   fill={`url(#${gradId})`}
                   isAnimationActive={false}
-                  activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }}
+                  activeDot={{ r: 4, strokeWidth: 0, fill: brand.color }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -419,8 +455,8 @@ export default function App() {
           </div>
         </section>
 
-        <div className="composer-wrap">
-          <InputGlow active={glow.on && (glow.alwaysOn || focused || !!range || !!text)} settings={glow} reduce={reduce} />
+        <div className={`composer-wrap${glowing ? " is-glowing" : ""}`}>
+          <InputGlow active={glowing} settings={glow} reduce={reduce} />
           <motion.form
             layout={!reduce}
             transition={{ layout: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}
@@ -611,9 +647,11 @@ function useViewport() {
 }
 
 // Soft blobs riding the input's edge. The box itself covers their middles, so only the spill shows.
+// A thin ring on top carries the bright edge; its gradient turns with the blobs.
 // Randomness adds wander to each blob's pace, position, size and brightness so it never loops.
 function InputGlow({ active, settings, reduce }) {
   const wrap = useRef(null);
+  const edge = useRef(null);
   const blobs = useRef([]);
   const live = useRef(settings);
   live.current = settings;
@@ -635,6 +673,7 @@ function InputGlow({ active, settings, reduce }) {
     let pos = seeds.current.map((_, i) => i / N);
     let last = performance.now();
     const t0 = last;
+    let angle = seeds.current[0][0] * 360;
     const frame = (now) => {
       const g = live.current;
       const el = wrap.current;
@@ -645,6 +684,9 @@ function InputGlow({ active, settings, reduce }) {
       last = now;
       const t = (now - t0) / 1000;
       const r = g.randomness;
+      if (!reduce) angle = (angle + (g.speed / 60) * 360 * (1 + r * 0.5 * Math.sin(t * 0.27)) * dt) % 360;
+      edge.current?.style.setProperty("--edge-a", `${angle.toFixed(1)}deg`);
+      const palette = [g.color, g.color2, g.color3, g.color2];
       blobs.current.forEach((b, i) => {
         if (!b) return;
         const [a, c, d, e] = seeds.current[i];
@@ -663,7 +705,7 @@ function InputGlow({ active, settings, reduce }) {
         b.style.width = b.style.height = `${sz}px`;
         b.style.transform = `translate(${x - sz / 2}px, ${y - sz / 2}px)`;
         b.style.opacity = glowA;
-        b.style.background = `radial-gradient(closest-side, ${i % 2 ? g.color2 : g.color}, transparent)`;
+        b.style.background = `radial-gradient(closest-side, ${palette[i % palette.length]}, transparent)`;
       });
       raf = requestAnimationFrame(frame);
     };
@@ -672,16 +714,32 @@ function InputGlow({ active, settings, reduce }) {
   }, [visible, reduce]);
 
   return (
-    <div
-      ref={wrap}
-      className="glow"
-      aria-hidden="true"
-      style={{ opacity: active ? settings.intensity : 0, "--glow-reach": `${settings.reach}px` }}
-    >
-      <div className="glow-clip">
-        {visible && Array.from({ length: N }, (_, i) => <span key={i} ref={(n) => (blobs.current[i] = n)} />)}
+    <>
+      <div
+        ref={wrap}
+        className="glow"
+        aria-hidden="true"
+        style={{ opacity: active ? settings.intensity : 0, "--glow-reach": `${settings.reach}px` }}
+      >
+        <div className="glow-clip">
+          {visible && Array.from({ length: N }, (_, i) => <span key={i} ref={(n) => (blobs.current[i] = n)} />)}
+        </div>
       </div>
-    </div>
+      {settings.edge > 0 && (
+        <div
+          ref={edge}
+          className="glow-edge"
+          aria-hidden="true"
+          style={{
+            opacity: active ? 1 : 0,
+            "--edge-w": `${settings.edge}px`,
+            "--g1": settings.color,
+            "--g2": settings.color2,
+            "--g3": settings.color3,
+          }}
+        />
+      )}
+    </>
   );
 }
 
