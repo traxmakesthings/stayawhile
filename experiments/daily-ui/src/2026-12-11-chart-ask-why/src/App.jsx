@@ -295,9 +295,6 @@ export default function App() {
               </div>
             )}
           </div>
-          <p className="credit muted">
-            Data: <a href={SOURCE.href} target="_blank" rel="noreferrer">{SOURCE.label}</a>
-          </p>
         </section>
 
         <form className="composer" onSubmit={send}>
