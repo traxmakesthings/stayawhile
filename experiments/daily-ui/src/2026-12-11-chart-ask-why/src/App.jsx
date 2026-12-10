@@ -132,6 +132,16 @@ function avgOf(pred) {
   return xs.reduce((s, d) => s + d.value, 0) / xs.length;
 }
 
+// First and last labels hug the plot edges so they stay inside the card's padding.
+function AxisTick({ x, y, payload, index }) {
+  const anchor = index === 0 ? "start" : index === TICKS.length - 1 ? "end" : "middle";
+  return (
+    <text x={x} y={y} dy={12} textAnchor={anchor} fill="var(--muted)" fontSize={12}>
+      {payload.value}
+    </text>
+  );
+}
+
 // ---- App ------------------------------------------------------------------
 
 export default function App() {
@@ -259,7 +269,7 @@ export default function App() {
                   tickMargin={10}
                   ticks={TICKS}
                   interval={0}
-                  tick={{ fill: "var(--muted)", fontSize: 12 }}
+                  tick={<AxisTick />}
                 />
                 <YAxis hide domain={[5000, 14000]} />
                 {band && (
