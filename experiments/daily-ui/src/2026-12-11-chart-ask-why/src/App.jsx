@@ -4,6 +4,7 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  usePlotArea,
   ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
@@ -409,19 +410,9 @@ export default function App() {
                     <stop offset="5%" stopColor={brand.color} stopOpacity={chart.fillTop} />
                     <stop offset="95%" stopColor={brand.color} stopOpacity={chart.fillBottom} />
                   </linearGradient>
-                  <pattern
-                    id={`${gradId}-dots`}
-                    width={chart.dotGap}
-                    height={chart.dotGap}
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <circle cx={chart.dotGap / 2} cy={chart.dotGap / 2} r={chart.dotSize} fill="var(--grid-dot)" />
-                  </pattern>
                 </defs>
                 {chart.grid && chart.gridStyle === "lines" && <CartesianGrid vertical={false} stroke="var(--border)" />}
-                {chart.grid && chart.gridStyle !== "lines" && (
-                  <CartesianGrid horizontal={false} vertical={false} stroke="none" fill={`url(#${gradId}-dots)`} />
-                )}
+                {chart.grid && chart.gridStyle !== "lines" && <DotGrid gap={chart.dotGap} r={chart.dotSize} />}
                 <XAxis
                   dataKey="date"
                   tickLine={false}
@@ -660,6 +651,26 @@ function useViewport() {
     return () => window.removeEventListener("resize", on);
   }, []);
   return s;
+}
+
+// Notebook dots fitted to the plot: the step is stretched a hair so a dot lands exactly on
+// every corner and edge of the plot area, whatever its size. Gap is the target spacing.
+function DotGrid({ gap, r }) {
+  const area = usePlotArea();
+  if (!area || area.width <= 0 || area.height <= 0) return null;
+  const { x, y, width, height } = area;
+  const cols = Math.max(1, Math.round(width / gap));
+  const rows = Math.max(1, Math.round(height / gap));
+  const sx = width / cols, sy = height / rows;
+  const dots = [];
+  for (let j = 0; j <= rows; j++)
+    for (let i = 0; i <= cols; i++)
+      dots.push(<circle key={`${i}-${j}`} cx={x + i * sx} cy={y + j * sy} r={r} />);
+  return (
+    <g className="dot-grid" fill="var(--grid-dot)" aria-hidden="true" pointerEvents="none">
+      {dots}
+    </g>
+  );
 }
 
 // Soft blobs riding the input's edge. The box itself covers their middles, so only the spill shows.
