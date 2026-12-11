@@ -39,6 +39,13 @@ const CHART = {
   height: [260, 180, 380, 10],
 };
 // Light grey, so the brand stays on the data. The select button's pressed fill matches it.
+// The drag tip: morphs from tooltip to chip where you let go, waits a beat, then drops into the input.
+const TIP_MOTION = {
+  morph: [0.28, 0.1, 0.8, 0.01], // tooltip to chip, seconds
+  settle: [0.38, 0.1, 1.2, 0.01], // how long the chip sits on the chart before it drops
+  drop: [0.6, 0.2, 1.2, 0.01], // the flight into the input
+  bounce: [0.28, 0, 0.6, 0.01], // landing bounce
+};
 const SELECTION = {
   band: "#a3a3a3",
   opacity: [0.2, 0, 0.6, 0.01],
@@ -251,6 +258,7 @@ export default function App() {
     : glowDials;
   const look = lookCtl.values;
   const chart = useDialKit("Chart", CHART);
+  const tipMotion = useDialKit("Drop", TIP_MOTION);
   const sel = useDialKit("Selection", SELECTION);
   const surfCtl = useDialKitController("Surfaces", SURFACES);
   const surf = surfCtl.values;
@@ -278,6 +286,8 @@ export default function App() {
   const [picking, setPicking] = useState(false); // hand button on: drags select a range
   const [drag, setDrag] = useState(null); // { a, b } while dragging
   const [range, setRange] = useState(null); // { a, b } once attached
+  const [landing, setLanding] = useState(null); // { a, b, px } the chip, settling on the chart before it flies
+  const flewIn = useRef(null); // key of the chip that arrived by flying, so it skips its own fade-in
   const [text, setText] = useState("");
   const [focused, setFocused] = useState(false);
   const [asked, setAsked] = useState(null); // { q, range }
@@ -289,6 +299,12 @@ export default function App() {
 
   const shown = drag || range;
   const band = shown ? { a: Math.min(shown.a, shown.b), b: Math.max(shown.a, shown.b) } : null;
+
+  // Where the pointer is across the plot, kept clear of the edges so the floating tip stays inside.
+  const pxAt = (clientX) => {
+    const r = plotRef.current.getBoundingClientRect();
+    return Math.max(96, Math.min(r.width - 96, clientX - r.left));
+  };
 
   // Index under the pointer. With no Y axis and a point scale, data spans the plot edge to edge.
   const indexAt = (clientX) => {
@@ -309,8 +325,8 @@ export default function App() {
   const onPointerDown = (e) => {
     if (!picking || e.button !== 0) return;
     const i = indexAt(e.clientX);
-    setDrag({ a: i, b: i });
-    const move = (ev) => setDrag((d) => d && { ...d, b: indexAt(ev.clientX) });
+    setDrag({ a: i, b: i, px: pxAt(e.clientX) });
+    const move = (ev) => setDrag((d) => d && { ...d, b: indexAt(ev.clientX), px: pxAt(ev.clientX) });
     const up = (ev) => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
@@ -318,9 +334,16 @@ export default function App() {
       setDrag(null);
       const lo = Math.min(i, b), hi = Math.max(i, b);
       if (hi - lo >= 1) {
-        setRange({ a: lo, b: hi });
+        // The tip settles into a chip where you let go, then drops into the input.
+        setRange(null);
+        setLanding({ a: lo, b: hi, px: pxAt(ev.clientX) });
         setPicking(false);
-        requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+        setTimeout(() => {
+          flewIn.current = `${lo}-${hi}`;
+          setLanding(null);
+          setRange({ a: lo, b: hi });
+          requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+        }, reduce ? 0 : tipMotion.settle * 1000);
       }
     };
     window.addEventListener("pointermove", move);
@@ -455,11 +478,30 @@ export default function App() {
                 />
               </AreaChart>
             </ResponsiveContainer>
-            {drag && Math.abs(drag.b - drag.a) >= 1 && (
-              <div className="readout" aria-live="polite">
-                {rangeLabel(band.a, band.b)}
-              </div>
-            )}
+            {((drag && Math.abs(drag.b - drag.a) >= 1) || landing) && (() => {
+              const t = landing || { a: band.a, b: band.b, px: drag.px };
+              const st = rangeStats(t.a, t.b);
+              return (
+                <div className="drag-tip-anchor" style={{ left: t.px }}>
+                  <motion.div
+                    layoutId={landing && !reduce ? `range-${t.a}-${t.b}` : undefined}
+                    layout={!reduce}
+                    className={`drag-tip${landing ? " is-chip" : ""}`}
+                    aria-live="polite"
+                    transition={{ layout: { duration: tipMotion.morph, ease: [0.23, 1, 0.32, 1] } }}
+                    style={{ borderRadius: landing ? surf.chipRadius : surf.tooltipRadius }}
+                  >
+                    <motion.span layout={!reduce ? "position" : false} className="drag-tip-head">
+                      <span className="chip-icon"><RangeIcon /></span>
+                      <span className="chip-name">{rangeLabel(t.a, t.b)}</span>
+                    </motion.span>
+                    <motion.span layout={!reduce ? "position" : false} className="chip-meta">
+                      {st.days} days{st.change != null ? `, ${signed(st.change)}` : ""}
+                    </motion.span>
+                  </motion.div>
+                </div>
+              );
+            })()}
           </div>
         </section>
 
@@ -477,11 +519,18 @@ export default function App() {
               {range && (
                 <motion.div
                   key={`${range.a}-${range.b}`}
+                  layoutId={reduce ? undefined : `range-${range.a}-${range.b}`}
                   className="chip composer-chip"
-                  initial={reduce ? false : { opacity: 0, scale: 0.95, y: 4 }}
+                  initial={reduce || flewIn.current === `${range.a}-${range.b}` ? false : { opacity: 0, scale: 0.95, y: 4 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                  style={{ borderRadius: surf.chipRadius }}
+                  transition={{
+                    duration: 0.2,
+                    ease: [0.23, 1, 0.32, 1],
+                    // the drop into the input: a spring with a little bounce for the landing
+                    layout: { type: "spring", duration: tipMotion.drop, bounce: tipMotion.bounce },
+                  }}
                 >
                   <span className="chip-icon"><RangeIcon /></span>
                   <span className="chip-name">{rangeLabel(range.a, range.b)}</span>

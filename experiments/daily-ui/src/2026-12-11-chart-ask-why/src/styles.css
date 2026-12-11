@@ -570,3 +570,34 @@ button { font: inherit; color: inherit; }
   .card-head h1, .now-val { text-box: trim-both cap alphabetic; }
   .card-head h1 { margin-bottom: 8px; } /* keeps the gap to the subtitle the trim took away */
 }
+
+/* Drag tip: looks like the hover tooltip while you drag, then morphs into the chip where you let go */
+.drag-tip-anchor {
+  position: absolute;
+  top: 4px;
+  z-index: 5;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.drag-tip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.14);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.drag-tip-head { display: inline-flex; align-items: center; gap: 6px; }
+.drag-tip.is-chip {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  font-size: 13px;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.18);
+}
