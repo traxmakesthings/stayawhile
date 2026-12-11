@@ -128,7 +128,7 @@ button { font: inherit; color: inherit; }
   inset: calc(var(--glow-reach, 20px) * -1);
   border-radius: calc(var(--input-r, 34px) + var(--glow-reach, 20px));
   overflow: hidden;
-  filter: blur(calc(var(--glow-reach, 20px) * 0.6));
+  filter: blur(var(--glow-blur, 13px));
 }
 .glow-clip span {
   position: absolute;

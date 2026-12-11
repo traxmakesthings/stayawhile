@@ -113,6 +113,8 @@ const GLOW = {
   intensity: [0.55, 0, 1, 0.01], // bloom strength
   edge: [1.5, 0, 4, 0.5], // width of the bright edge, 0 for none
   reach: [22, 0, 80, 1], // how far past the edge it spills
+  blur: [13, 0, 120, 1], // how much the glow softens toward the outside
+  edgeReact: [0.8, 0, 1, 0.01], // how much the border lights up where the glow passes
   size: [640, 40, 960, 5], // blob width; big enough that the bloom covers the whole bar
 };
 
@@ -687,6 +689,7 @@ function InputGlow({ active, settings, reduce }) {
       if (!reduce) angle = (angle + (g.speed / 60) * 360 * (1 + r * 0.5 * Math.sin(t * 0.27)) * dt) % 360;
       edge.current?.style.setProperty("--edge-a", `${angle.toFixed(1)}deg`);
       const palette = [g.color, g.color2, g.color3, g.color2];
+      const hits = [];
       blobs.current.forEach((b, i) => {
         if (!b) return;
         const [a, c, d, e] = seeds.current[i];
@@ -706,7 +709,31 @@ function InputGlow({ active, settings, reduce }) {
         b.style.transform = `translate(${x - sz / 2}px, ${y - sz / 2}px)`;
         b.style.opacity = glowA;
         b.style.background = `radial-gradient(closest-side, ${palette[i % palette.length]}, transparent)`;
+        // where this blob sits around the box, as an angle from the centre
+        const ang = (Math.atan2(y - h / 2, x - w / 2) * 180) / Math.PI + 90;
+        hits.push({ ang: (ang + 360) % 360, col: palette[i % palette.length], a: glowA, sz });
       });
+      // The border reacts: it brightens and takes each blob's colour where that blob passes
+      const ed = edge.current;
+      if (ed) {
+        const k = g.edgeReact;
+        if (k > 0) {
+          hits.sort((p, q) => p.ang - q.ang);
+          const spread = Math.min(70, 12 + (hits[0]?.sz ?? 180) / 12); // degrees each blob lights
+          const dim = `color-mix(in srgb, ${g.color} ${Math.round((1 - k * 0.75) * 100)}%, transparent)`;
+          const stops = [];
+          hits.forEach(({ ang, col, a }) => {
+            const lit = `color-mix(in srgb, ${col} ${Math.round(40 + 60 * a)}%, white ${Math.round(k * a * 25)}%)`;
+            stops.push(`${dim} ${(ang - spread).toFixed(1)}deg`, `${lit} ${ang.toFixed(1)}deg`, `${dim} ${(ang + spread).toFixed(1)}deg`);
+          });
+          ed.style.background = `conic-gradient(from 0deg, ${dim} 0deg, ${stops.join(", ")}, ${dim} 360deg)`;
+          const avg = hits.reduce((m, hh) => m + hh.a, 0) / Math.max(1, hits.length);
+          ed.style.filter = `brightness(${(1 + k * 0.35 * avg).toFixed(3)})`;
+        } else {
+          ed.style.background = "";
+          ed.style.filter = "";
+        }
+      }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -719,7 +746,7 @@ function InputGlow({ active, settings, reduce }) {
         ref={wrap}
         className="glow"
         aria-hidden="true"
-        style={{ opacity: active ? settings.intensity : 0, "--glow-reach": `${settings.reach}px` }}
+        style={{ opacity: active ? settings.intensity : 0, "--glow-reach": `${settings.reach}px`, "--glow-blur": `${settings.blur}px` }}
       >
         <div className="glow-clip">
           {visible && Array.from({ length: N }, (_, i) => <span key={i} ref={(n) => (blobs.current[i] = n)} />)}
