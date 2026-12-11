@@ -31,6 +31,9 @@ const CHART = {
   fillBottom: [0.02, 0, 0.5, 0.01],
   curve: { type: "select", options: ["natural", "monotone", "linear", "step"] },
   grid: true,
+  gridStyle: { type: "select", options: ["dots", "lines"] }, // dots = notebook paper
+  dotGap: [16, 6, 40, 1], // space between dots
+  dotSize: [1, 0.5, 3, 0.25], // dot radius
   height: [260, 180, 380, 10],
 };
 // Light grey, so the brand stays on the data. The select button's pressed fill matches it.
@@ -406,8 +409,19 @@ export default function App() {
                     <stop offset="5%" stopColor={brand.color} stopOpacity={chart.fillTop} />
                     <stop offset="95%" stopColor={brand.color} stopOpacity={chart.fillBottom} />
                   </linearGradient>
+                  <pattern
+                    id={`${gradId}-dots`}
+                    width={chart.dotGap}
+                    height={chart.dotGap}
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <circle cx={chart.dotGap / 2} cy={chart.dotGap / 2} r={chart.dotSize} fill="var(--grid-dot)" />
+                  </pattern>
                 </defs>
-                {chart.grid && <CartesianGrid vertical={false} stroke="var(--border)" />}
+                {chart.grid && chart.gridStyle === "lines" && <CartesianGrid vertical={false} stroke="var(--border)" />}
+                {chart.grid && chart.gridStyle !== "lines" && (
+                  <CartesianGrid horizontal={false} vertical={false} stroke="none" fill={`url(#${gradId}-dots)`} />
+                )}
                 <XAxis
                   dataKey="date"
                   tickLine={false}
