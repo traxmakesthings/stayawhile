@@ -404,7 +404,9 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
   transition: opacity 150ms ease, transform 120ms ease-out;
 }
-.send:disabled { opacity: 0.25; cursor: default; }
+/* Stays solid brand teal even before you can send; only the arrow softens */
+.send:disabled { cursor: default; }
+.send:disabled > * { opacity: 0.55; }
 .send:not(:disabled):active { transform: scale(0.94); }
 .send:focus-visible, .chip-x:focus-visible, .icon-btn:focus-visible, .follow-btn:focus-visible {
   outline: 2px solid var(--accent-ink);
