@@ -562,3 +562,11 @@ button { font: inherit; color: inherit; }
 
 /* While the plus menu is open, lift the input above the glowing border so the border can't cover the menu */
 .composer:has(.menu) { z-index: 2; }
+
+/* Top-align the big total with the title: trim both to their cap height so their top edges meet.
+   Browsers without text-box fall back to a tight line height on the number. */
+.now-val { line-height: 1; }
+@supports (text-box: trim-both cap alphabetic) {
+  .card-head h1, .now-val { text-box: trim-both cap alphabetic; }
+  .card-head h1 { margin-bottom: 8px; } /* keeps the gap to the subtitle the trim took away */
+}
