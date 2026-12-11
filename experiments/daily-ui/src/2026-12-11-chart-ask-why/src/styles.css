@@ -555,3 +555,6 @@ button { font: inherit; color: inherit; }
   .composer, .send, .tool-btn, .fake-cursor svg, .page, .card, .looks button { transition: none; }
   .glow { transition-duration: 200ms; }
 }
+
+/* While the plus menu is open, lift the input above the glowing border so the border can't cover the menu */
+.composer:has(.menu) { z-index: 2; }
