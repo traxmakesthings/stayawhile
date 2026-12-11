@@ -32,9 +32,10 @@ const CHART = {
   fillBottom: [0.02, 0, 0.5, 0.01],
   curve: { type: "select", options: ["natural", "monotone", "linear", "step"] },
   grid: true,
-  gridStyle: { type: "select", options: ["dots", "lines"] }, // dots = notebook paper
+  gridStyle: { type: "select", options: ["dots", "squares", "lines"] }, // dots = notebook, squares = graph paper
   dotGap: [16, 6, 40, 1], // space between dots
   dotSize: [1, 0.5, 3, 0.25], // dot radius
+  squareLine: [0.5, 0.25, 2, 0.25], // graph-paper line width
   height: [260, 180, 380, 10],
 };
 // Light grey, so the brand stays on the data. The select button's pressed fill matches it.
@@ -412,7 +413,7 @@ export default function App() {
                   </linearGradient>
                 </defs>
                 {chart.grid && chart.gridStyle === "lines" && <CartesianGrid vertical={false} stroke="var(--border)" />}
-                {chart.grid && chart.gridStyle !== "lines" && <DotGrid gap={chart.dotGap} r={chart.dotSize} />}
+                {chart.grid && chart.gridStyle !== "lines" && <DotGrid gap={chart.dotGap} r={chart.dotSize} squares={chart.gridStyle === "squares"} line={chart.squareLine} />}
                 <XAxis
                   dataKey="date"
                   tickLine={false}
@@ -655,13 +656,25 @@ function useViewport() {
 
 // Notebook dots fitted to the plot: the step is stretched a hair so a dot lands exactly on
 // every corner and edge of the plot area, whatever its size. Gap is the target spacing.
-function DotGrid({ gap, r }) {
+// With squares on it draws graph paper instead: lines through the same fitted points,
+// so the outer lines sit exactly on the plot's edges.
+function DotGrid({ gap, r, squares, line }) {
   const area = usePlotArea();
   if (!area || area.width <= 0 || area.height <= 0) return null;
   const { x, y, width, height } = area;
   const cols = Math.max(1, Math.round(width / gap));
   const rows = Math.max(1, Math.round(height / gap));
   const sx = width / cols, sy = height / rows;
+  if (squares) {
+    const lines = [];
+    for (let i = 0; i <= cols; i++) lines.push(<line key={`v${i}`} x1={x + i * sx} x2={x + i * sx} y1={y} y2={y + height} />);
+    for (let j = 0; j <= rows; j++) lines.push(<line key={`h${j}`} x1={x} x2={x + width} y1={y + j * sy} y2={y + j * sy} />);
+    return (
+      <g className="square-grid" stroke="var(--grid-dot)" strokeWidth={line} shapeRendering="crispEdges" aria-hidden="true" pointerEvents="none">
+        {lines}
+      </g>
+    );
+  }
   const dots = [];
   for (let j = 0; j <= rows; j++)
     for (let i = 0; i <= cols; i++)
