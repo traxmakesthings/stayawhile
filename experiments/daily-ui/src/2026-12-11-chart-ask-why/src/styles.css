@@ -63,7 +63,7 @@ button { font: inherit; color: inherit; }
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  padding: 24px 24px 4px; /* top matches the sides now that the title is trimmed to its cap height */
+  padding: 26px 24px 4px; /* 2px more on top than the sides, so the trimmed title reads optically even */
 }
 .card-head h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; }
 .card-head p { font-size: 14px; }
