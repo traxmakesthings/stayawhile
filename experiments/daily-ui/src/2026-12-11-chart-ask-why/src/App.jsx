@@ -113,7 +113,7 @@ const GLOW = {
   intensity: [0.55, 0, 1, 0.01], // bloom strength
   edge: [1.5, 0, 4, 0.5], // width of the bright edge, 0 for none
   reach: [22, 0, 80, 1], // how far past the edge it spills
-  size: [180, 40, 480, 5],
+  size: [640, 40, 960, 5], // blob width; big enough that the bloom covers the whole bar
 };
 
 // Hex mix: t of the way from a to b.

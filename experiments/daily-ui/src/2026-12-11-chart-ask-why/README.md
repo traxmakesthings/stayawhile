@@ -25,7 +25,7 @@ npm run clip     # builds, then records ../../public/2026-12-11-chart-ask-why.mp
 - **Selection:** band color, band opacity, dashed edges
 - **Surfaces:** card, chip and tooltip radius, shadow strength, size of the month total
 - **Input:** gap above the input, padding on each side, gap between the text and button rows, gap between the chip and the text, gap between the plus, the text and send, button size and radius, outer radius (or keep it concentric with the buttons), chip padding
-- **Glow:** on/off, always on, follow brand (tints and shades of the brand) or three colours of your own, speed (laps per minute), randomness, bloom intensity, bright edge width, reach past the edge, blob size. While it runs, the input's edge turns brand teal with a gradient that turns around it. It fades in while the input is focused, holds a range or has text.
+- **Glow:** on/off, always on, follow brand (tints and shades of the brand) or three colours of your own, speed (laps per minute), randomness, bloom intensity, bright edge width, reach past the edge, blob size (640 by default, so the bloom covers the whole bar). While it runs, the input's edge turns brand teal with a gradient that turns around it. It fades in while the input is focused, holds a range or has text.
 - **Answer panel:** width, slide easing and duration, thinking time, reveal stagger, replay
 
 The DialKit panel ships in the build (`productionEnabled`) so it can be tuned from the published page. Add `#clip` to the URL to hide it and show a recording cursor.
