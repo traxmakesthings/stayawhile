@@ -1,6 +1,6 @@
 // Records the clip: hover the curve, drag-select the dip, ask, answer panel slides in.
 // Run: npm run clip   (needs `npx playwright install chromium` once, and ffmpeg on PATH)
-// Output: ../../public/2026-12-11-chart-ask-why.mp4 (1920x1080, 60 fps)
+// Output: ../../public/ask-your-chart.mp4 (1920x1080, 60 fps)
 //
 // Frames are taken one at a time on a paused clock: the page's timers, requestAnimationFrame,
 // performance.now and its CSS/WAAPI animations all step 1/60 s between screenshots, so every
@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const page_url = pathToFileURL(path.join(here, "dist/index.html")).href + "#clip";
-const out = path.resolve(here, "../../public/2026-12-11-chart-ask-why.mp4");
+const out = path.resolve(here, "../../public/ask-your-chart.mp4");
 fs.rmSync(path.join(here, ".frames"), { recursive: true, force: true }); // left over from the old recorder
 
 const ZOOM = {
