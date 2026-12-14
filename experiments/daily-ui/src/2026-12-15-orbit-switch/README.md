@@ -14,7 +14,7 @@ npm run build    # one self-contained dist/index.html, published as the claude.a
 npm run clip     # builds, then records ../../public/orbit-switch.mp4
 ```
 
-`ZOOM=1.4 npm run clip` pushes the camera in on the switch (default 1, no zoom). `npm run clip` needs Chromium for Playwright (`npx playwright install chromium`) and ffmpeg.
+`ZOOM=1.4 npm run clip` pushes the camera in on the switch (default 1, no zoom). The clip ends on the helicopter; `FLY=0 npm run clip` leaves it out. `npm run clip` needs Chromium for Playwright (`npx playwright install chromium`) and ffmpeg.
 
 ## DialKit panels
 
@@ -22,6 +22,7 @@ npm run clip     # builds, then records ../../public/orbit-switch.mp4
 - **Colour:** brand (light teal #2dd4bf), off fill (the iOS grey wash), where in the turn the colour is half changed, and how much of the turn the change is spread over
 - **Shape:** scale, and the track's length, height and inset in iOS points (51 by 31, 2 inset)
 - **Thumb:** shadow strength (1 is the iOS shadow) and how much it shrinks while pressed
+- **Helicopter:** the easter egg. Toggle 6 times inside 1.4 s and the track spins up like a rotor, the switch lifts off the top of the screen and a new one slides up from the bottom into the same spot. Dials for how many toggles inside how long, top speed, spin-up time, when it lifts off, climb time, drift and lean, the rotor blur, how much the track fades at speed, when the new switch starts up, its spring, and a Fly now button. Off under reduced motion.
 - **Page:** light or dark
 
 The panel ships in the build (`productionEnabled`) but starts hidden; press D to show it. `#clip` on the URL hides it and draws a recording cursor.

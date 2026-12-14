@@ -1,5 +1,6 @@
 // Records the clip: the cursor comes to rest on the thumb and clicks it a few times. The thumb
-// never moves, so neither does the cursor; the track turns around them both.
+// never moves, so neither does the cursor; the track turns around them both. Then it clicks fast
+// enough to set off the helicopter (FLY=0 leaves that out).
 // Run: npm run clip   (needs `npx playwright install chromium` once, and ffmpeg on PATH)
 // Output: ../../public/orbit-switch.mp4 (1920x1080, 60 fps)
 //
@@ -21,6 +22,7 @@ const page_url = pathToFileURL(path.join(here, "dist/index.html")).href + "#clip
 const out = path.resolve(here, "../../public/orbit-switch.mp4");
 
 const ZOOM = Number(process.env.ZOOM ?? 1);
+const FLY = process.env.FLY !== "0"; // FLY=0 npm run clip leaves out the helicopter ending
 const VW = 1280, VH = 720; // viewport, CSS px
 const DPR = 3; // screenshot pixel density
 const FPS = 60, DT = 1000 / FPS;
@@ -110,6 +112,14 @@ await sleep(350);
 for (const hold of [1100, 1100, 1100, 1300]) {
   await click();
   await sleep(hold);
+}
+// Then spam it: the track spins up, the switch flies off the top and a new one slides up into place.
+if (FLY) {
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.down(); await sleep(50); await page.mouse.up();
+    await sleep(110);
+  }
+  await sleep(3400);
 }
 
 ff.stdin.end();

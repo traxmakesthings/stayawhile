@@ -30,6 +30,18 @@ body {
   --brand-ink: light-dark(color-mix(in oklab, var(--brand) 62%, #000), var(--brand));
 }
 
+/* The stage holds the spot; the rig carries the switch when it flies off or slides back in */
+.stage { position: relative; }
+.rig { position: absolute; inset: 0; will-change: transform; }
+.flyer { pointer-events: none; }
+/* Where the spinning blade blurs: a faint disc in the track's colour */
+.rotor {
+  position: absolute;
+  border-radius: 50%;
+  background: rgb(120 120 128 / calc(var(--off) * 3));
+}
+.rotor.is-on { background: var(--brand); }
+
 /* The button covers everywhere the track can be, so the whole sweep is one target */
 .switch {
   position: relative;

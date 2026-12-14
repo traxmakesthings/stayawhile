@@ -38,6 +38,23 @@ const THUMB = {
   shadow: [1, 0, 2.5, 0.05], // 1 is the iOS thumb shadow
   press: [0.94, 0.8, 1, 0.01], // thumb scale while pressed
 };
+// Easter egg: toggle fast enough and the track spins up like a rotor, the switch lifts off the top
+// of the screen, and a fresh one slides up from the bottom into the same spot.
+const HELI = {
+  clicks: [6, 3, 12, 1], // toggles that count as spamming...
+  within: [1.4, 0.4, 3, 0.05], // ...inside this many seconds
+  speed: [5, 1, 14, 0.5], // top rotor speed, turns per second
+  spinUp: [1.1, 0.2, 3, 0.05], // seconds to reach top speed
+  liftAt: [0.6, 0, 1, 0.01], // point in the spin-up where it leaves the ground
+  fly: [1, 0.3, 3, 0.05], // seconds from lift-off to gone; it speeds up as it climbs
+  drift: [70, -300, 300, 1], // sideways drift on the way up, px
+  tilt: [-8, -30, 30, 1], // degrees it leans into the drift
+  blur: [0.28, 0, 1, 0.01], // the rotor disc at full speed
+  trackFade: [0.4, 0, 1, 0.01], // how solid the track stays at full speed
+  arriveAt: [0.35, 0, 1, 0.01], // point in the climb where the new switch starts up from the bottom
+  arrive: { type: "spring", visualDuration: 0.7, bounce: 0.12 },
+  launch: { type: "action", label: "Fly now" },
+};
 const PAGE = {
   theme: { type: "select", options: ["light", "dark"], default: "light" },
 };
@@ -67,6 +84,8 @@ export default function App() {
   const shape = useDialKit("Shape", SHAPE);
   const thumb = useDialKit("Thumb", THUMB);
   const page = useDialKit("Page", PAGE);
+  const launchRef = useRef(() => {});
+  const heli = useDialKit("Helicopter", HELI, { onAction: (path) => path === "launch" && launchRef.current() });
 
   const [on, setOn] = useState(false);
   const [showDials, setShowDials] = useState(false);
@@ -90,7 +109,17 @@ export default function App() {
 
   // Each toggle adds half a turn in that toggle's direction, from wherever the last one was headed,
   // so toggling mid-turn carries on smoothly.
+  const busy = useRef(false); // while a switch is flying off or the new one is arriving
+  const clicks = useRef([]);
   const toggle = () => {
+    if (busy.current) return;
+    const nowS = performance.now() / 1000;
+    clicks.current = [...clicks.current.filter((t) => nowS - t < heli.within), nowS];
+    if (!reduce && clicks.current.length >= heli.clicks) {
+      clicks.current = [];
+      launch();
+      return;
+    }
     const next = !on;
     setOn(next);
     target.current += 180 * sign(next ? mo.turnOn : mo.turnOff);
@@ -135,6 +164,32 @@ export default function App() {
     return () => { offA(); offP(); };
   }, []);
 
+  // The new switch rides on its own y offset, so it can wait below the screen and slide up.
+  const stageRef = useRef(null);
+  const rigRef = useRef(null);
+  const ry = useMotionValue(0);
+  useEffect(() => ry.on("change", (y) => { if (rigRef.current) rigRef.current.style.transform = y ? `translateY(${y}px)` : ""; }), []);
+  const [flyer, setFlyer] = useState(null); // the switch on its way out
+
+  const launch = () => {
+    if (busy.current || reduce) return;
+    busy.current = true;
+    angle.stop(); p.stop();
+    // Hand the switch, as it looks right now, to a copy that does the flying...
+    setFlyer({ id: performance.now(), angle: angle.get(), fill: onRef.current ? Number(onRef.current.style.opacity) || 0 : 0, dir: sign(mo.turnOn) });
+    // ...and park the real one, reset to off, just below the bottom of the screen.
+    setOn(false);
+    target.current = 0;
+    angle.jump(0); p.jump(0);
+    const top = stageRef.current.getBoundingClientRect().top;
+    ry.jump(window.innerHeight - top + 24);
+    const wait = (heli.spinUp * heli.liftAt + heli.fly * heli.arriveAt) * 1000;
+    setTimeout(() => {
+      animate(ry, 0, toMotion(heli.arrive, reduce)).then(() => { busy.current = false; });
+    }, wait);
+  };
+  launchRef.current = launch;
+
   return (
     <main
       className="page"
@@ -145,6 +200,8 @@ export default function App() {
         "--press": thumb.press,
       }}
     >
+      <div className="stage" ref={stageRef} style={{ width: W * 2 - H, height: H }}>
+      <div className="rig" ref={rigRef}>
       <button
         type="button"
         role="switch"
@@ -164,8 +221,67 @@ export default function App() {
         </span>
         <span className="thumb" aria-hidden="true" style={{ width: D, height: D, left: travel + inset, top: inset, "--s": S }} />
       </button>
+      </div>
+      {flyer && (
+        <Flyer
+          key={flyer.id}
+          {...flyer}
+          geo={{ W, H, D, inset, travel, S }}
+          heli={heli}
+          onDone={() => setFlyer(null)}
+        />
+      )}
+      </div>
       {CLIP ? <FakeCursor /> : showDials && <DialRoot productionEnabled position="bottom-left" defaultOpen />}
     </main>
+  );
+}
+
+// The switch on its way out: the track spins up around the thumb like a rotor, a faint disc
+// fills in where the blade blurs, then the whole thing climbs, drifts and leans off the top.
+function Flyer({ angle: a0, fill, dir, geo, heli, onDone }) {
+  const { W, H, D, inset, travel, S } = geo;
+  const R = W - H / 2; // from the thumb's centre to the track's far tip
+  const rig = useRef(null), track = useRef(null), disc = useRef(null);
+  useLayoutEffect(() => {
+    const h = { ...heli };
+    const top = rig.current.getBoundingClientRect().top;
+    const climb = top + H / 2 + R + 40; // far enough that the tip of the blade clears the top
+    const t0 = performance.now();
+    let last = t0, a = a0, raf;
+    const step = (now) => {
+      const t = (now - t0) / 1000, dt = (now - last) / 1000;
+      last = now;
+      const spin = smoothstep(0, 1, t / h.spinUp); // 0 to 1, eased in and out
+      a += dir * h.speed * 360 * spin * dt;
+      track.current.style.transform = `rotate(${a}deg)`;
+      track.current.style.opacity = 1 - (1 - h.trackFade) * spin;
+      disc.current.style.opacity = h.blur * spin;
+      const lt = clamp01((t - h.spinUp * h.liftAt) / h.fly);
+      const e = lt * lt; // lifts off gently, then accelerates away
+      rig.current.style.transform = `translate(${h.drift * e}px, ${-climb * e}px) rotate(${h.tilt * Math.min(1, lt * 2.5)}deg)`;
+      if (lt >= 1) return onDone();
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <div className="rig flyer" ref={rig} aria-hidden="true" style={{ transformOrigin: `${travel + H / 2}px 50%` }}>
+      <span
+        ref={disc}
+        className={`rotor${fill > 0.5 ? " is-on" : ""}`}
+        style={{ width: R * 2, height: R * 2, left: travel + H / 2 - R, top: H / 2 - R, opacity: 0 }}
+      />
+      <span
+        ref={track}
+        className="track"
+        style={{ width: W, height: H, left: travel, borderRadius: H / 2, transformOrigin: `${H / 2}px 50%`, transform: `rotate(${a0}deg)` }}
+      >
+        <span className="track-on" style={{ opacity: fill }} />
+      </span>
+      <span className="thumb" style={{ width: D, height: D, left: travel + inset, top: inset, "--s": S }} />
+    </div>
   );
 }
 
