@@ -23,6 +23,4 @@ experiments/<slug>/  →  <slug>.domain.com
 
 | Slug | Subdomain | Status |
 |---|---|---|
-| | | |
-
-_No experiments yet. Add a row whenever you create one._
+| daily-ui | `daily-ui.domain.com` | in progress |
