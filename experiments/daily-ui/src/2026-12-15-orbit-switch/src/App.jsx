@@ -13,8 +13,11 @@ const CLIP = /clip/.test(location.hash + location.search);
 //   slide: the pill slides underneath the thumb, like a tread
 const MOTION = {
   reading: { type: "select", options: ["swing", "flip", "slide"], default: "swing" },
-  path: { type: "select", options: ["over", "under"], default: "over" }, // swing: which way round the pill goes. flip: which end comes toward you
-  keepTurning: false, // swing and flip: every toggle carries on in the same direction instead of turning back
+  // Which way the track turns, on screen, for each toggle. Swing and flip only.
+  // Both the same: it keeps going round. Opposite: it turns back the way it came.
+  // Anticlockwise on "on" sends the pill up and over the thumb.
+  turnOn: { type: "select", options: ["anticlockwise", "clockwise"], default: "anticlockwise" },
+  turnOff: { type: "select", options: ["anticlockwise", "clockwise"], default: "anticlockwise" },
   turn: { type: "spring", visualDuration: 0.55, bounce: 0.18 }, // the turn itself; a spring keeps its speed if you toggle mid-turn
   depth: [520, 200, 1600, 10], // flip only: perspective in px, lower is more dramatic
 };
@@ -83,23 +86,25 @@ export default function App() {
   const angle = useMotionValue(0);
   const p = useMotionValue(0);
   const target = useRef(0);
-  const dir = mo.path === "over" ? -1 : 1; // negative turns anticlockwise on screen: up and over
+  const sign = (d) => (d === "clockwise" ? 1 : -1); // CSS rotate: negative is anticlockwise on screen
 
+  // Each toggle adds half a turn in that toggle's direction, from wherever the last one was headed,
+  // so toggling mid-turn carries on smoothly.
   const toggle = () => {
     const next = !on;
     setOn(next);
-    target.current = mo.keepTurning ? target.current + 180 * dir : next ? 180 * dir : 0;
+    target.current += 180 * sign(next ? mo.turnOn : mo.turnOff);
     const t = toMotion(mo.turn, reduce);
     animate(angle, target.current, t);
     animate(p, next ? 1 : 0, t);
   };
 
-  // Changing reading, path or the turning mode snaps the track to where it should rest.
+  // Changing the reading or a direction snaps the track to where it should rest.
   useEffect(() => {
-    target.current = on ? 180 * dir : 0;
+    target.current = on ? 180 * sign(mo.turnOn) : 0;
     angle.jump(target.current);
     p.jump(on ? 1 : 0);
-  }, [mo.reading, mo.path, mo.keepTurning]);
+  }, [mo.reading, mo.turnOn, mo.turnOff]);
 
   const S = shape.scale;
   const W = shape.length * S;

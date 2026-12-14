@@ -18,7 +18,7 @@ npm run clip     # builds, then records ../../public/orbit-switch.mp4
 
 ## DialKit panels
 
-- **Motion:** reading (swing turns the pill in the page around the thumb's centre, flip turns it in depth around an upright axis through the thumb, slide runs it underneath the thumb like a tread), path (over or under the thumb; for flip, which end comes toward you), keep turning (each toggle carries on round in the same direction instead of turning back), the turn's spring or easing, and depth (flip's perspective)
+- **Motion:** reading (swing turns the pill in the page around the thumb's centre, flip turns it in depth around an upright axis through the thumb, slide runs it underneath the thumb like a tread), turn on and turn off (clockwise or anticlockwise for each; both anticlockwise by default, so the track keeps going round; set them opposite and it turns back the way it came), the turn's spring or easing, and depth (flip's perspective)
 - **Colour:** brand (light teal #2dd4bf), off fill (the iOS grey wash), where in the turn the colour is half changed, and how much of the turn the change is spread over
 - **Shape:** scale, and the track's length, height and inset in iOS points (51 by 31, 2 inset)
 - **Thumb:** shadow strength (1 is the iOS shadow) and how much it shrinks while pressed
