@@ -63,6 +63,9 @@ const ARC = {
   tilt: [12, 0, 45, 1], // degrees the chip leans into the turn at the top of the arc
   lift: [1.08, 1, 1.4, 0.01], // scale at the top of the arc
   showPath: false, // draw the arc while the chip flies, for tuning
+  shadowStart: [0.22, 0, 0.5, 0.01], // shadow strength as the chip leaves the chart
+  shadowEnd: [0, 0, 0.5, 0.01], // shadow strength as it lands; 0 means fully dissolved
+  shadowFade: [1, 0.3, 3, 0.05], // how the shadow dissolves along the arc: 1 even, above 1 holds longer then fades, below 1 fades early
 };
 const SELECTION = {
   band: "#a3a3a3",
@@ -1207,6 +1210,11 @@ function ChipFlight({ flight, targetRef, arc, motionSpec, radius, onDone }) {
       node.style.width = `${w}px`;
       node.style.height = `${h}px`;
       node.style.transform = `translate(${q.x - w / 2}px, ${q.y - h / 2}px) rotate(${-lean * arc.tilt * peak}deg) scale(${1 + (arc.lift - 1) * peak})`;
+      // The shadow dissolves from start to end of the arc: strength, offset and blur shrink together.
+      const d = Math.pow(k, arc.shadowFade);
+      const a = arc.shadowStart + (arc.shadowEnd - arc.shadowStart) * d;
+      const s = arc.shadowStart > 0 ? Math.max(0, Math.min(1, a / arc.shadowStart)) : 0;
+      node.style.boxShadow = a > 0.001 ? `0 ${(10 * s).toFixed(2)}px ${(24 * s).toFixed(2)}px -8px rgba(0, 0, 0, ${a.toFixed(3)})` : "none";
     };
     place(0);
     // Duration is the time to reach the input. A spring arrives at that time and then
