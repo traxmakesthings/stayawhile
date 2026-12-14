@@ -63,8 +63,24 @@ const TILT = {
   rotateZ: [0, -180, 180, 1], // spins the whole switch in its own plane before tipping
   perspective: [900, 200, 3000, 10], // lower is more dramatic
   tiltIn: [0.5, 0.05, 2, 0.05], // seconds from flat to tipped, from the first spin
+  trackDepth: [4, 0, 16, 0.5], // thickness of the track in iOS points; grows in as it tips
+  thumbDepth: [7, 0, 24, 0.5], // height of the thumb above the track, in iOS points
+  edgeShade: [0.32, 0, 1, 0.01], // how dark the side walls get toward the bottom
   arriveTilted: false, // the new switch also comes in tipped, and flattens as it lands
   tiltOut: [0.6, 0.05, 2, 0.05], // seconds for the new switch to flatten, from when it starts up
+};
+// Cartoon swooshes around the rotor while it spins: hand-drawn arcs that boil (redraw with a new
+// wobble a few times a second, like animation drawn on paper) and fade in with the spin.
+const DOODLE = {
+  on: true,
+  count: [3, 1, 8, 1], // arcs around the rotor
+  stroke: [3.5, 1, 10, 0.25], // line width, px
+  wobble: [0.5, 0, 2, 0.05], // how shaky the hand is
+  length: [70, 15, 160, 1], // degrees each arc sweeps
+  radius: [1.12, 0.9, 1.6, 0.01], // where they sit, as a multiple of the blade's reach
+  boil: [10, 0, 24, 1], // redraws per second; 0 holds one drawing
+  turn: [120, -720, 720, 5], // how fast they drift round with the spin, degrees per second
+  ink: { type: "color", default: "#171717" },
 };
 // Freeze the whole sequence and drag through it. Pause, then Fly now, to inspect it from the start.
 const PLAYBACK = {
@@ -104,6 +120,7 @@ export default function App() {
   const launchRef = useRef(() => {});
   const heli = useDialKit("Helicopter", HELI);
   const tilt = useDialKit("3D", TILT);
+  const doodle = useDialKit("Doodles", DOODLE);
   const playCtl = useDialKitController("Playback", PLAYBACK, { onAction: (path) => path === "launch" && launchRef.current() });
   const play = playCtl.values;
 
@@ -192,7 +209,7 @@ export default function App() {
   const [flyer, setFlyer] = useState(null); // the switch on its way out
   const seq = useRef(null); // { t, total, ... } while a take-off runs
   const live = useRef();
-  live.current = { heli, tilt, play };
+  live.current = { heli, tilt, play, doodle };
 
   // Pausing grabs the current moment into the scrub slider, so nothing jumps.
   useEffect(() => {
@@ -293,9 +310,42 @@ export default function App() {
 }
 
 // The 3D pose, k of the way from flat (0) to fully tipped (1). Origin is the thumb's centre.
-function tilt3d(tl, k) {
-  return `perspective(${tl.perspective}px) rotateX(${tl.tiltX * k}deg) rotateY(${tl.tiltY * k}deg) rotateZ(${tl.rotateZ * k}deg)`;
+function tilt3d(tl, k, withPerspective = true) {
+  return `${withPerspective ? `perspective(${tl.perspective}px) ` : ""}rotateX(${tl.tiltX * k}deg) rotateY(${tl.tiltY * k}deg) rotateZ(${tl.rotateZ * k}deg)`;
 }
+
+// Solid depth is a stack of thin copies of the shape, each a little further along z and a little
+// darker, so the side wall reads as a lit edge. One slice per ~1.2px of depth.
+const SLICE = 1.2;
+
+// A small seeded random, so each boil frame draws the same wobble when scrubbed back to it.
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// One wobbly arc around (cx, cy): the radius drifts on a smooth random curve, the ends taper in a
+// little and overshoot, like a quick pen stroke.
+function doodleArc(rand, cx, cy, r, a0, sweep, wobble) {
+  const n = 18;
+  const k1 = rand() * 6.28, k2 = rand() * 6.28, amp = wobble * r * 0.06;
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const a = ((a0 + sweep * u) * Math.PI) / 180;
+    const rr = r + amp * (Math.sin(u * 5 + k1) + 0.6 * Math.sin(u * 11 + k2)) - r * 0.04 * u * u;
+    pts.push(`${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`);
+  }
+  return "M" + pts.join(" L");
+}
+const slices = (depthPx) => {
+  const n = Math.min(48, Math.ceil(depthPx / SLICE));
+  return Array.from({ length: n }, (_, i) => ({ i, f: (i + 1) / n }));
+};
 
 // Where the new switch is, at seconds into its arrival: the Arrive dial as a spring or an easing,
 // sampled directly so it can be scrubbed.
@@ -327,10 +377,40 @@ function spunBy(t, h) {
 function Flyer({ angle: a0, fill, dir, geo, seq, live }) {
   const { W, H, D, inset, travel, S } = geo;
   const R = W - H / 2; // from the thumb's centre to the track's far tip
-  const rig = useRef(null), pose = useRef(null), track = useRef(null);
+  const rig = useRef(null), pose = useRef(null), track = useRef(null), face = useRef(null), doodles = useRef(null);
+  const reach = R * 1.7; // half-size of the doodle canvas, enough for the widest radius
+  const tl0 = live.current.tilt;
+  // Slice counts are fixed for one flight; the depth they spread over follows the dials live.
+  const [trackSl] = useState(() => slices(tl0.trackDepth * S));
+  const [thumbSl] = useState(() => slices(tl0.thumbDepth * S));
   useLayoutEffect(() => {
     const top = rig.current.getBoundingClientRect().top;
     const climb = top + H / 2 + R + 80; // far enough that the tip of the blade clears the top
+    // Doodles redraw only when the boil frame changes, so they hold still between drawings.
+    let lastKey = "";
+    const drawDoodles = (t, spin) => {
+      const dd = live.current.doodle, svg = doodles.current;
+      if (!dd.on || spin < 0.02) { svg.style.opacity = 0; return; }
+      svg.style.opacity = smoothstep(0.15, 0.7, spin);
+      const frameNo = dd.boil > 0 ? Math.floor(t * dd.boil) : 0;
+      const drift = dir * dd.turn * t;
+      const key = `${frameNo}|${Math.round(drift / 2)}|${dd.count}|${dd.stroke}|${dd.wobble}|${dd.length}|${dd.radius}|${dd.ink}`;
+      if (key === lastKey) return;
+      lastKey = key;
+      const rand = rng(frameNo * 7919 + 13);
+      let d = "";
+      for (let j = 0; j < dd.count; j++) {
+        const start = drift + (360 / dd.count) * j + (rand() - 0.5) * 14;
+        const r = R * dd.radius * (1 + (rand() - 0.5) * 0.06);
+        // Sweep against the spin, so each arc trails behind where the blade is heading.
+        d += doodleArc(rand, reach, reach, r, start, -dir * dd.length * (0.85 + rand() * 0.3), dd.wobble) + " ";
+      }
+      const path = svg.firstChild;
+      path.setAttribute("d", d);
+      path.setAttribute("stroke", dd.ink);
+      path.setAttribute("stroke-width", dd.stroke);
+    };
+    const shadow0 = parseFloat(getComputedStyle(face.current).getPropertyValue("--thumb-shadow")) || 1;
     let raf;
     const draw = () => {
       const sq = seq.current;
@@ -338,30 +418,65 @@ function Flyer({ angle: a0, fill, dir, geo, seq, live }) {
       const { heli: h, tilt: tl } = live.current;
       const t = sq.t;
       const spin = smoothstep(0, 1, t / h.spinUp);
+      const k = tl.on ? smoothstep(0, 1, t / tl.tiltIn) : 0;
       track.current.style.transform = `rotate(${a0 + dir * spunBy(t, h)}deg)`;
-      track.current.style.opacity = 1 - (1 - h.trackFade) * spin;
-      pose.current.style.transform = tl.on ? tilt3d(tl, smoothstep(0, 1, t / tl.tiltIn)) : "";
+      const P = pose.current.style;
+      P.setProperty("--fade", 1 - (1 - h.trackFade) * spin);
+      P.setProperty("--track-z", (tl.trackDepth * S * k) / Math.max(1, trackSl.length));
+      P.setProperty("--thumb-z", (tl.thumbDepth * S * k) / Math.max(1, thumbSl.length));
+      P.setProperty("--shade", tl.edgeShade * 100 + "%");
+      P.transform = tl.on ? tilt3d(tl, k, false) : "";
+      // Its drop shadow belongs to the flat switch; it dissolves as the thumb gains real height.
+      face.current.style.setProperty("--thumb-shadow", shadow0 * (1 - k));
+      drawDoodles(t, spin);
       const lt = clamp01((t - h.spinUp * h.liftAt) / h.fly);
       const e = lt * lt; // lifts off gently, then accelerates away
-      rig.current.style.transform = `translate(${h.drift * e}px, ${-climb * e}px) rotate(${h.lean * Math.min(1, lt * 2.5)}deg)`;
-      rig.current.style.visibility = t >= sq.flyEnd ? "hidden" : "";
+      const r = rig.current.style;
+      r.transform = `translate(${h.drift * e}px, ${-climb * e}px) rotate(${h.lean * Math.min(1, lt * 2.5)}deg)`;
+      r.perspective = `${tl.perspective}px`;
+      r.visibility = t >= sq.flyEnd ? "hidden" : "";
       raf = requestAnimationFrame(draw);
     };
     draw();
     return () => cancelAnimationFrame(raf);
   }, []);
   const origin = `${travel + H / 2}px 50%`;
+  const trackBase = fill > 0.5 ? "var(--brand)" : "var(--off-solid)";
   return (
-    <div className="rig flyer" ref={rig} aria-hidden="true" style={{ transformOrigin: origin }}>
+    <div className="rig flyer" ref={rig} aria-hidden="true" style={{ transformOrigin: origin, perspectiveOrigin: origin }}>
       <div className="pose" ref={pose} style={{ transformOrigin: origin }}>
-        <span
+        <div
           ref={track}
-          className="track"
-          style={{ width: W, height: H, left: travel, borderRadius: H / 2, transformOrigin: `${H / 2}px 50%`, transform: `rotate(${a0}deg)` }}
+          className="solid"
+          style={{ width: W, height: H, left: travel, top: 0, transformOrigin: `${H / 2}px 50%`, transform: `rotate(${a0}deg)` }}
         >
-          <span className="track-on" style={{ opacity: fill }} />
-        </span>
-        <span className="thumb" style={{ width: D, height: D, left: travel + inset, top: inset, "--s": S }} />
+          {trackSl.map(({ i, f }) => (
+            <span
+              key={i}
+              className="slab"
+              style={{ borderRadius: H / 2, "--n": i + 1, "--base": trackBase, "--f": f }}
+            />
+          ))}
+          <span className="slab top track-face" style={{ borderRadius: H / 2 }}>
+            <span className="track-on" style={{ opacity: fill }} />
+          </span>
+        </div>
+        <svg
+          ref={doodles}
+          className="doodles"
+          width={reach * 2}
+          height={reach * 2}
+          viewBox={`0 0 ${reach * 2} ${reach * 2}`}
+          style={{ left: travel + H / 2 - reach, top: H / 2 - reach, opacity: 0 }}
+        >
+          <path fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <div className="solid thumb-solid" style={{ width: D, height: D, left: travel + inset, top: inset }}>
+          {thumbSl.map(({ i, f }) => (
+            <span key={i} className="slab rise" style={{ "--n": i + 0.5, "--base": "var(--thumb)", "--f": 1 - f }} />
+          ))}
+          <span ref={face} className="thumb face" style={{ "--n": thumbSl.length, "--s": S }} />
+        </div>
       </div>
     </div>
   );

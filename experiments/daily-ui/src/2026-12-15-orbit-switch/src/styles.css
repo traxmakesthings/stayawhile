@@ -22,6 +22,8 @@ body {
 }
 
 .page {
+  /* The off track as an opaque colour, so stacked slices don't add up into a darker grey */
+  --off-solid: color-mix(in srgb, rgb(120 120 128) calc(var(--off) * 100%), var(--bg));
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
@@ -34,7 +36,23 @@ body {
 .stage { position: relative; }
 .rig { position: absolute; inset: 0; will-change: transform; }
 .flyer { pointer-events: none; }
-.pose { position: absolute; inset: 0; }
+/* 3D take-off. The pose tips the switch; the solids keep their slices in real depth. */
+.pose, .solid { position: absolute; transform-style: preserve-3d; }
+.pose { inset: 0; }
+/* Each slice of a solid: the same shape, pushed along z and darkened toward the bottom.
+   Track slices go down from the top face; thumb slices rise from the track to the thumb's face. */
+.slab {
+  position: absolute;
+  inset: 0;
+  opacity: var(--fade, 1);
+  background: color-mix(in oklab, var(--base), #000 calc(var(--shade, 30%) * var(--f, 1)));
+  transform: translateZ(calc(var(--n) * var(--track-z, 0) * -1px));
+}
+.slab.top { transform: none; background: var(--off-solid); overflow: hidden; }
+.slab.rise, .thumb-solid .slab { border-radius: 50%; transform: translateZ(calc(var(--n) * var(--thumb-z, 0) * 1px)); opacity: 1; }
+/* Sits just above the track's top face, in the rotor's plane, so it tips with it */
+.doodles { position: absolute; overflow: visible; pointer-events: none; transform: translateZ(1px); }
+.thumb.face { left: 0; top: 0; width: 100%; height: 100%; transform: translateZ(calc(var(--n) * var(--thumb-z, 0) * 1px)); transition: none; }
 
 /* The button covers everywhere the track can be, so the whole sweep is one target */
 .switch {
@@ -58,6 +76,7 @@ body {
   backface-visibility: visible;
 }
 :root[data-theme="dark"] .track { background: rgb(120 120 128 / calc(var(--off) * 2)); }
+:root[data-theme="dark"] .page { --off-solid: color-mix(in srgb, rgb(120 120 128) calc(var(--off) * 200%), var(--bg)); }
 .track-on {
   position: absolute;
   inset: 0;
