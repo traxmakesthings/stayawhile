@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { animate, useMotionValue, useReducedMotion } from "motion/react";
-import { DialRoot, useDialKit } from "dialkit";
+import { cubicBezier, spring } from "motion";
+import { DialRoot, useDialKit, useDialKitController } from "dialkit";
 
 const CLIP = /clip/.test(location.hash + location.search);
 
@@ -48,10 +49,27 @@ const HELI = {
   liftAt: [0.6, 0, 1, 0.01], // point in the spin-up where it leaves the ground
   fly: [1, 0.3, 3, 0.05], // seconds from lift-off to gone; it speeds up as it climbs
   drift: [70, -300, 300, 1], // sideways drift on the way up, px
-  tilt: [-8, -30, 30, 1], // degrees it leans into the drift
+  lean: [-8, -30, 30, 1], // degrees it leans into the drift, in the screen's plane
   trackFade: [1, 0, 1, 0.01], // how solid the track stays at full speed; 1 never fades
   arriveAt: [0.35, 0, 1, 0.01], // point in the climb where the new switch starts up from the bottom
   arrive: { type: "spring", visualDuration: 0.7, bounce: 0.12 },
+};
+// When it takes off, the switch tips back in 3D so the thumb faces up like a rotor hub,
+// and the track spins flat around it like blades seen from a little above.
+const TILT = {
+  on: true,
+  tiltX: [64, -90, 90, 1], // tips the top edge away from you; 90 lies flat, thumb straight up
+  tiltY: [0, -90, 90, 1], // turns it about the upright axis
+  rotateZ: [0, -180, 180, 1], // spins the whole switch in its own plane before tipping
+  perspective: [900, 200, 3000, 10], // lower is more dramatic
+  tiltIn: [0.5, 0.05, 2, 0.05], // seconds from flat to tipped, from the first spin
+  arriveTilted: false, // the new switch also comes in tipped, and flattens as it lands
+  tiltOut: [0.6, 0.05, 2, 0.05], // seconds for the new switch to flatten, from when it starts up
+};
+// Freeze the whole sequence and drag through it. Pause, then Fly now, to inspect it from the start.
+const PLAYBACK = {
+  pause: false,
+  scrub: [0, 0, 1, 0.001], // while paused: 0 is the first spin, 1 is the new switch settled
   launch: { type: "action", label: "Fly now" },
 };
 const PAGE = {
@@ -84,7 +102,10 @@ export default function App() {
   const thumb = useDialKit("Thumb", THUMB);
   const page = useDialKit("Page", PAGE);
   const launchRef = useRef(() => {});
-  const heli = useDialKit("Helicopter", HELI, { onAction: (path) => path === "launch" && launchRef.current() });
+  const heli = useDialKit("Helicopter", HELI);
+  const tilt = useDialKit("3D", TILT);
+  const playCtl = useDialKitController("Playback", PLAYBACK, { onAction: (path) => path === "launch" && launchRef.current() });
+  const play = playCtl.values;
 
   const [on, setOn] = useState(false);
   const [showDials, setShowDials] = useState(false);
@@ -163,29 +184,63 @@ export default function App() {
     return () => { offA(); offP(); };
   }, []);
 
-  // The new switch rides on its own y offset, so it can wait below the screen and slide up.
+  // The take-off runs on one clock, so it can be paused and scrubbed: the old switch spins up, tips
+  // back and climbs away, while the new one comes up from below the screen and settles in place.
   const stageRef = useRef(null);
   const rigRef = useRef(null);
-  const ry = useMotionValue(0);
-  useEffect(() => ry.on("change", (y) => { if (rigRef.current) rigRef.current.style.transform = y ? `translateY(${y}px)` : ""; }), []);
+  const btnRef = useRef(null);
   const [flyer, setFlyer] = useState(null); // the switch on its way out
+  const seq = useRef(null); // { t, total, ... } while a take-off runs
+  const live = useRef();
+  live.current = { heli, tilt, play };
+
+  // Pausing grabs the current moment into the scrub slider, so nothing jumps.
+  useEffect(() => {
+    if (play.pause && seq.current) playCtl.setValue("scrub", Math.min(1, seq.current.t / seq.current.total));
+  }, [play.pause]);
 
   const launch = () => {
     if (busy.current || reduce) return;
     busy.current = true;
     angle.stop(); p.stop();
+    const h = live.current.heli;
+    const top = stageRef.current.getBoundingClientRect().top;
+    const below = window.innerHeight - top + 24; // where the new switch waits
+    const arriveStart = h.spinUp * h.liftAt + h.fly * h.arriveAt;
+    const flyEnd = h.spinUp * h.liftAt + h.fly;
+    const arrive = arrivalCurve(h.arrive, below);
+    seq.current = { t: 0, below, arriveStart, flyEnd, arrive, total: Math.max(flyEnd, arriveStart + arrive.duration) };
     // Hand the switch, as it looks right now, to a copy that does the flying...
     setFlyer({ id: performance.now(), angle: angle.get(), fill: onRef.current ? Number(onRef.current.style.opacity) || 0 : 0, dir: sign(mo.turnOn) });
     // ...and park the real one, reset to off, just below the bottom of the screen.
     setOn(false);
     target.current = 0;
     angle.jump(0); p.jump(0);
-    const top = stageRef.current.getBoundingClientRect().top;
-    ry.jump(window.innerHeight - top + 24);
-    const wait = (heli.spinUp * heli.liftAt + heli.fly * heli.arriveAt) * 1000;
-    setTimeout(() => {
-      animate(ry, 0, toMotion(heli.arrive, reduce)).then(() => { busy.current = false; });
-    }, wait);
+    rigRef.current.style.transform = `translateY(${below}px)`;
+
+    let last = performance.now();
+    const step = (now) => {
+      const sq = seq.current, { tilt: tl, play: pl } = live.current;
+      const dt = (now - last) / 1000;
+      last = now;
+      sq.t = pl.pause ? pl.scrub * sq.total : sq.t + dt;
+      // The new switch: its own spring (or easing) from below the screen, starting at arriveStart.
+      const at = sq.t - sq.arriveStart;
+      const y = at <= 0 ? sq.below : sq.arrive.at(at);
+      rigRef.current.style.transform = `translateY(${y}px)`;
+      const k = tl.on && tl.arriveTilted ? 1 - smoothstep(0, 1, Math.max(0, at) / tl.tiltOut) : 0;
+      btnRef.current.style.transform = k > 0.0005 ? tilt3d(tl, k) : "";
+      if (!pl.pause && sq.t >= sq.total) {
+        rigRef.current.style.transform = "";
+        btnRef.current.style.transform = "";
+        seq.current = null;
+        setFlyer(null);
+        busy.current = false;
+        return;
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   };
   launchRef.current = launch;
 
@@ -207,8 +262,9 @@ export default function App() {
         aria-checked={on}
         aria-label="Switch"
         className="switch"
+        ref={btnRef}
         onClick={toggle}
-        style={{ width: W * 2 - H, height: H }}
+        style={{ width: W * 2 - H, height: H, transformOrigin: `${travel + H / 2}px 50%` }}
       >
         <span
           ref={trackRef}
@@ -226,8 +282,8 @@ export default function App() {
           key={flyer.id}
           {...flyer}
           geo={{ W, H, D, inset, travel, S }}
-          heli={heli}
-          onDone={() => setFlyer(null)}
+          seq={seq}
+          live={live}
         />
       )}
       </div>
@@ -236,44 +292,77 @@ export default function App() {
   );
 }
 
-// The switch on its way out: the track spins up around the thumb like a rotor, then the whole
-// thing climbs, drifts and leans off the top.
-function Flyer({ angle: a0, fill, dir, geo, heli, onDone }) {
+// The 3D pose, k of the way from flat (0) to fully tipped (1). Origin is the thumb's centre.
+function tilt3d(tl, k) {
+  return `perspective(${tl.perspective}px) rotateX(${tl.tiltX * k}deg) rotateY(${tl.tiltY * k}deg) rotateZ(${tl.rotateZ * k}deg)`;
+}
+
+// Where the new switch is, at seconds into its arrival: the Arrive dial as a spring or an easing,
+// sampled directly so it can be scrubbed.
+function arrivalCurve(t, from) {
+  if (t?.type === "spring") {
+    const { type, ...rest } = t;
+    const gen = spring({ keyframes: [from, 0], ...rest });
+    let d = 0;
+    while (d < 10000 && !gen.next(d).done) d += 16;
+    return { duration: d / 1000, at: (s) => (s * 1000 >= d ? 0 : gen.next(s * 1000).value) };
+  }
+  const dur = t?.duration ?? 0.6;
+  const ease = t?.ease ? cubicBezier(...t.ease) : (v) => 1 - Math.pow(1 - v, 3);
+  return { duration: dur, at: (s) => from * (1 - ease(clamp01(s / dur))) };
+}
+
+// How far the track has turned after t seconds, with the spin easing up to top speed over spinUp.
+// Worked out in closed form (the integral of smoothstep), so any moment can be shown directly.
+function spunBy(t, h) {
+  const T = h.spinUp, w = h.speed * 360;
+  if (t <= 0) return 0;
+  if (t < T) { const u = t / T; return w * T * (u * u * u - (u * u * u * u) / 2); }
+  return w * (T / 2 + (t - T));
+}
+
+// The switch on its way out: the track spins up around the thumb like a rotor while the switch
+// tips back in 3D so the thumb faces up, then the whole thing climbs, drifts and leans off the top.
+// It draws whatever moment the shared clock says, so pause and scrub work.
+function Flyer({ angle: a0, fill, dir, geo, seq, live }) {
   const { W, H, D, inset, travel, S } = geo;
   const R = W - H / 2; // from the thumb's centre to the track's far tip
-  const rig = useRef(null), track = useRef(null);
+  const rig = useRef(null), pose = useRef(null), track = useRef(null);
   useLayoutEffect(() => {
-    const h = { ...heli };
     const top = rig.current.getBoundingClientRect().top;
-    const climb = top + H / 2 + R + 40; // far enough that the tip of the blade clears the top
-    const t0 = performance.now();
-    let last = t0, a = a0, raf;
-    const step = (now) => {
-      const t = (now - t0) / 1000, dt = (now - last) / 1000;
-      last = now;
-      const spin = smoothstep(0, 1, t / h.spinUp); // 0 to 1, eased in and out
-      a += dir * h.speed * 360 * spin * dt;
-      track.current.style.transform = `rotate(${a}deg)`;
+    const climb = top + H / 2 + R + 80; // far enough that the tip of the blade clears the top
+    let raf;
+    const draw = () => {
+      const sq = seq.current;
+      if (!sq) return;
+      const { heli: h, tilt: tl } = live.current;
+      const t = sq.t;
+      const spin = smoothstep(0, 1, t / h.spinUp);
+      track.current.style.transform = `rotate(${a0 + dir * spunBy(t, h)}deg)`;
       track.current.style.opacity = 1 - (1 - h.trackFade) * spin;
+      pose.current.style.transform = tl.on ? tilt3d(tl, smoothstep(0, 1, t / tl.tiltIn)) : "";
       const lt = clamp01((t - h.spinUp * h.liftAt) / h.fly);
       const e = lt * lt; // lifts off gently, then accelerates away
-      rig.current.style.transform = `translate(${h.drift * e}px, ${-climb * e}px) rotate(${h.tilt * Math.min(1, lt * 2.5)}deg)`;
-      if (lt >= 1) return onDone();
-      raf = requestAnimationFrame(step);
+      rig.current.style.transform = `translate(${h.drift * e}px, ${-climb * e}px) rotate(${h.lean * Math.min(1, lt * 2.5)}deg)`;
+      rig.current.style.visibility = t >= sq.flyEnd ? "hidden" : "";
+      raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(step);
+    draw();
     return () => cancelAnimationFrame(raf);
   }, []);
+  const origin = `${travel + H / 2}px 50%`;
   return (
-    <div className="rig flyer" ref={rig} aria-hidden="true" style={{ transformOrigin: `${travel + H / 2}px 50%` }}>
-      <span
-        ref={track}
-        className="track"
-        style={{ width: W, height: H, left: travel, borderRadius: H / 2, transformOrigin: `${H / 2}px 50%`, transform: `rotate(${a0}deg)` }}
-      >
-        <span className="track-on" style={{ opacity: fill }} />
-      </span>
-      <span className="thumb" style={{ width: D, height: D, left: travel + inset, top: inset, "--s": S }} />
+    <div className="rig flyer" ref={rig} aria-hidden="true" style={{ transformOrigin: origin }}>
+      <div className="pose" ref={pose} style={{ transformOrigin: origin }}>
+        <span
+          ref={track}
+          className="track"
+          style={{ width: W, height: H, left: travel, borderRadius: H / 2, transformOrigin: `${H / 2}px 50%`, transform: `rotate(${a0}deg)` }}
+        >
+          <span className="track-on" style={{ opacity: fill }} />
+        </span>
+        <span className="thumb" style={{ width: D, height: D, left: travel + inset, top: inset, "--s": S }} />
+      </div>
     </div>
   );
 }

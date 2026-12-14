@@ -34,6 +34,7 @@ body {
 .stage { position: relative; }
 .rig { position: absolute; inset: 0; will-change: transform; }
 .flyer { pointer-events: none; }
+.pose { position: absolute; inset: 0; }
 
 /* The button covers everywhere the track can be, so the whole sweep is one target */
 .switch {
