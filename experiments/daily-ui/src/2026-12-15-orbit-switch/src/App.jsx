@@ -49,8 +49,7 @@ const HELI = {
   fly: [1, 0.3, 3, 0.05], // seconds from lift-off to gone; it speeds up as it climbs
   drift: [70, -300, 300, 1], // sideways drift on the way up, px
   tilt: [-8, -30, 30, 1], // degrees it leans into the drift
-  blur: [0.28, 0, 1, 0.01], // the rotor disc at full speed
-  trackFade: [0.4, 0, 1, 0.01], // how solid the track stays at full speed
+  trackFade: [1, 0, 1, 0.01], // how solid the track stays at full speed; 1 never fades
   arriveAt: [0.35, 0, 1, 0.01], // point in the climb where the new switch starts up from the bottom
   arrive: { type: "spring", visualDuration: 0.7, bounce: 0.12 },
   launch: { type: "action", label: "Fly now" },
@@ -237,12 +236,12 @@ export default function App() {
   );
 }
 
-// The switch on its way out: the track spins up around the thumb like a rotor, a faint disc
-// fills in where the blade blurs, then the whole thing climbs, drifts and leans off the top.
+// The switch on its way out: the track spins up around the thumb like a rotor, then the whole
+// thing climbs, drifts and leans off the top.
 function Flyer({ angle: a0, fill, dir, geo, heli, onDone }) {
   const { W, H, D, inset, travel, S } = geo;
   const R = W - H / 2; // from the thumb's centre to the track's far tip
-  const rig = useRef(null), track = useRef(null), disc = useRef(null);
+  const rig = useRef(null), track = useRef(null);
   useLayoutEffect(() => {
     const h = { ...heli };
     const top = rig.current.getBoundingClientRect().top;
@@ -256,7 +255,6 @@ function Flyer({ angle: a0, fill, dir, geo, heli, onDone }) {
       a += dir * h.speed * 360 * spin * dt;
       track.current.style.transform = `rotate(${a}deg)`;
       track.current.style.opacity = 1 - (1 - h.trackFade) * spin;
-      disc.current.style.opacity = h.blur * spin;
       const lt = clamp01((t - h.spinUp * h.liftAt) / h.fly);
       const e = lt * lt; // lifts off gently, then accelerates away
       rig.current.style.transform = `translate(${h.drift * e}px, ${-climb * e}px) rotate(${h.tilt * Math.min(1, lt * 2.5)}deg)`;
@@ -268,11 +266,6 @@ function Flyer({ angle: a0, fill, dir, geo, heli, onDone }) {
   }, []);
   return (
     <div className="rig flyer" ref={rig} aria-hidden="true" style={{ transformOrigin: `${travel + H / 2}px 50%` }}>
-      <span
-        ref={disc}
-        className={`rotor${fill > 0.5 ? " is-on" : ""}`}
-        style={{ width: R * 2, height: R * 2, left: travel + H / 2 - R, top: H / 2 - R, opacity: 0 }}
-      />
       <span
         ref={track}
         className="track"
