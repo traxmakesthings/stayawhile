@@ -1,6 +1,7 @@
-// Records the clip: the cursor comes to rest on the thumb and clicks it a few times. The thumb
-// never moves, so neither does the cursor; the track turns around them both. Then it clicks fast
-// enough to set off the helicopter (FLY=0 leaves that out).
+// Records the clip: the cursor comes to rest on the thumb and presses it: on, off, then on and off
+// at double speed. The thumb never moves, so neither does the cursor. Then it spams it hard
+// to set off the exit, and once the new switch is in, goes back to where it started so the clip
+// loops (FLY=0 leaves the exit out).
 // Run: npm run clip   (needs `npx playwright install chromium` once, and ffmpeg on PATH)
 // Output: ~/daily-ui-clips/orbit-switch.mp4 (1920x1080, 60 fps)
 //
@@ -93,10 +94,15 @@ async function shoot() {
 async function tick() {
   await shoot();
   frame++;
-  await page.clock.runFor(DT);
+  // The fake clock only moves in whole milliseconds, so step it 17, 17, 16 ms to stay on
+  // frame * 1000/60 exactly; a flat 16.67 rounds to 17 and runs 2% fast, putting the sound late.
+  const ms = Math.round(frame * DT) - clockMs;
+  clockMs += ms;
+  await page.clock.runFor(ms);
   await page.evaluate((dt) => window.__advance(dt), DT);
   if (frame % 120 === 0) process.stdout.write(`\r${frame} frames (${(now() / 1000).toFixed(1)} s)`);
 }
+let clockMs = 0; // fake ms the clock has moved since the first frame
 const sleep = async (ms) => { for (let n = Math.max(1, Math.round(ms / DT)); n > 0; n--) await tick(); };
 
 // The cursor rests a little below and right of the thumb's centre, the way a hand would click it.
@@ -112,29 +118,33 @@ async function glide(to, ms) {
     await tick();
   }
 }
-async function click() { await page.mouse.down(); await sleep(90); await page.mouse.up(); }
+// A press, not a tap: the button goes down, the thumb visibly sinks and holds, then lets go.
+async function press(hold) { await page.mouse.down(); await sleep(hold); await page.mouse.up(); }
+const flying = () => page.evaluate(() => !!document.querySelector(".flyer"));
 
 await page.mouse.move(cur.x, cur.y);
 await page.clock.runFor(200);
 await page.evaluate((dt) => window.__advance(dt), 200);
 await page.evaluate(() => window.__soundMark?.()); // the sound track starts at the first frame
 
-await sleep(500);
+const start = { ...cur }; // the clip ends with the cursor back here, so it loops
+await sleep(250);
 await glide(rest, 700);
-await sleep(350);
-// On, off, on, off, with a beat to look at each state.
-for (const hold of [1100, 1100, 1100, 1300]) {
-  await click();
-  await sleep(hold);
-}
-// Then spam it, and the switch makes its exit (which one depends on the variation).
+await sleep(300);
+// On, then off, with a beat to look at each state...
+for (const [hold, wait] of [[260, 1000], [260, 1000]]) { await press(hold); await sleep(wait); }
+// ...then on and off again at double speed...
+for (const [hold, wait] of [[130, 500], [130, 500]]) { await press(hold); await sleep(wait); }
+// ...then spam it hard until the switch makes its exit (which one depends on the variation).
 if (FLY) {
-  for (let i = 0; i < 12; i++) { // the Helicopter panel's clicks: 12 toggles inside 3 s
-    await page.mouse.down(); await sleep(50); await page.mouse.up();
-    await sleep(110);
-  }
-  await sleep(3400);
+  for (let i = 0; i < 40 && !(await flying()); i++) { await press(50); await sleep(40); }
+  // Hold still while it flies off and the new switch comes in and settles.
+  for (let i = 0; i < 60 * 10 && (await flying()); i++) await tick();
+  await sleep(350);
 }
+// Back to where the cursor started, so the last frame matches the first.
+await glide(start, 800);
+await sleep(250);
 
 ff.stdin.end();
 await ffDone;
