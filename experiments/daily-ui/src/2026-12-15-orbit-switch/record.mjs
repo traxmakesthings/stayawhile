@@ -11,9 +11,14 @@
 //
 // To record another reading or setting, tune it with DialKit (press D) in `npm run dev`, use
 // Save changes so the defaults in src/App.jsx move, then run this again.
+// Sound: the page logs every click and the rotor's settings against its (fake) clock, then renders
+// them offline into a WAV once the frames are done; ffmpeg lays that under the video. SOUND=0
+// records a silent clip.
 // Camera: ZOOM=1.4 npm run clip pushes in on the switch for the whole clip (default 1).
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
+import { writeFile, rm } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -25,6 +30,8 @@ const page_url = pathToFileURL(path.join(here, "dist/index.html")).href + (VARIA
 const out = path.resolve(here, `../../public/orbit-switch${VARIANT ? "-" + VARIANT : ""}.mp4`);
 
 const ZOOM = Number(process.env.ZOOM ?? 1);
+const SOUND = process.env.SOUND !== "0";
+const tmp = path.join(os.tmpdir(), `orbit-switch-${process.pid}`);
 const FLY = process.env.FLY !== "0"; // FLY=0 npm run clip leaves out the helicopter ending
 const VW = 1280, VH = 720; // viewport, CSS px
 const DPR = 3; // screenshot pixel density
@@ -68,7 +75,7 @@ const now = () => frame * DT;
 const ff = spawn("ffmpeg", [
   "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-",
   "-vf", "scale=1920:1080:flags=lanczos,setsar=1,format=yuv420p",
-  "-r", String(FPS), "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-movflags", "+faststart", out,
+  "-r", String(FPS), "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-movflags", "+faststart", SOUND ? tmp + ".mp4" : out,
 ], { stdio: ["pipe", "inherit", "inherit"] });
 const ffDone = new Promise((res, rej) => ff.on("close", (c) => (c === 0 ? res() : rej(new Error(`ffmpeg exited ${c}`)))));
 
@@ -107,6 +114,7 @@ async function click() { await page.mouse.down(); await sleep(90); await page.mo
 await page.mouse.move(cur.x, cur.y);
 await page.clock.runFor(200);
 await page.evaluate((dt) => window.__advance(dt), 200);
+await page.evaluate(() => window.__soundMark?.()); // the sound track starts at the first frame
 
 await sleep(500);
 await glide(rest, 700);
@@ -127,6 +135,16 @@ if (FLY) {
 
 ff.stdin.end();
 await ffDone;
+if (SOUND) {
+  const wav = await page.evaluate((s) => window.__renderSound(s), frame / FPS);
+  await writeFile(tmp + ".wav", Buffer.from(wav, "base64"));
+  await new Promise((res, rej) => spawn("ffmpeg", [
+    "-y", "-loglevel", "error", "-i", tmp + ".mp4", "-i", tmp + ".wav",
+    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out,
+  ], { stdio: "inherit" }).on("close", (c) => (c === 0 ? res() : rej(new Error(`ffmpeg exited ${c}`)))));
+  await rm(tmp + ".mp4", { force: true });
+  await rm(tmp + ".wav", { force: true });
+}
 await browser.close();
 console.log(`\n${frame} frames, ${(frame / FPS).toFixed(2)} s`);
 console.log(`Saved ${out}`);

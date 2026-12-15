@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { animate, useMotionValue, useReducedMotion } from "motion/react";
 import { cubicBezier, spring } from "motion";
 import { DialRoot, useDialKit, useDialKitController } from "dialkit";
+import { createSound } from "./sound.js";
 
 const CLIP = /clip/.test(location.hash + location.search);
+const sound = createSound();
 
 // ---- DialKit panels -------------------------------------------------------
 
@@ -91,6 +93,32 @@ const PLAYBACK = {
   pause: false,
   scrub: [0, 0, 1, 0.001], // while paused: 0 is the first spin, 1 is the new switch settled
   launch: { type: "action", label: "Fly now" },
+};
+// Sound, all made in the browser. Nothing plays until the first tap or key press.
+//   click: the switch itself, on and off
+//   rotor: what the clicks turn into when you spam it; its chop follows the track's real spin
+const SOUND = {
+  on: true,
+  volume: [0.6, 0, 1, 0.01],
+  click: {
+    pitch: [1800, 400, 5000, 10], // Hz of the tock under the snap
+    body: [0.5, 0, 1, 0.01], // 0 all snap, 1 all tock
+    decay: [40, 5, 200, 1], // ms
+    off: [0.85, 0.5, 1.2, 0.01], // the off click's pitch, as a share of the on click's
+    land: true, // a soft click when a switch settles back into its spot
+  },
+  rotor: {
+    volume: [0.7, 0, 1, 0.01],
+    chops: [2, 1, 6, 1], // blade passes per turn of the track (it has two ends)
+    depth: [0.85, 0, 1, 0.01], // how hard each pass chops the air
+    sharp: [3, 1, 8, 0.1], // how short each chop is
+    tone: [900, 150, 4000, 10], // Hz; higher is brighter and more whooshy
+    thump: [0.6, 0, 1, 0.01], // low beat under each pass
+    whine: [0.3, 0, 1, 0.01], // turbine tone that rises with the spin
+    crossfade: [0.35, 0, 2, 0.01], // seconds for the clicks to give way to the rotor
+    fadeOut: [0.6, 0, 1, 0.01], // last share of the flight it fades over
+    muffle: [0.7, 0, 1, 0.01], // how much duller it gets as it goes away
+  },
 };
 const PAGE = {
   theme: { type: "select", options: ["light", "dark"], default: "light" },
@@ -219,6 +247,7 @@ export default function App() {
   const heli = useDialKit("Helicopter", HELI, keep("helicopter"));
   const tilt = useDialKit("3D", TILT, keep("3d"));
   const doodle = useDialKit("Doodles", DOODLE, keep("doodles"));
+  const snd = useDialKit("Sound", SOUND, keep("sound"));
   // ?v=coin (or any variation's name) on the URL opens on that variation. The recorder uses it.
   useEffect(() => {
     const v = new URLSearchParams(location.search).get("v");
@@ -259,6 +288,8 @@ export default function App() {
   const clicks = useRef([]);
   const toggle = () => {
     if (busy.current) return;
+    const next = !on;
+    sound.click(snd, next);
     const nowS = performance.now() / 1000;
     clicks.current = [...clicks.current.filter((t) => nowS - t < heli.within), nowS];
     if (!reduce && clicks.current.length >= heli.clicks) {
@@ -266,7 +297,6 @@ export default function App() {
       launch();
       return;
     }
-    const next = !on;
     setOn(next);
     target.current += 180 * sign(next ? mo.turnOn : mo.turnOff);
     const t = toMotion(mo.turn, reduce);
@@ -318,7 +348,7 @@ export default function App() {
   const [flyer, setFlyer] = useState(null); // the switch on its way out
   const seq = useRef(null); // { t, total, ... } while a take-off runs
   const live = useRef();
-  live.current = { heli, tilt, play, doodle, variation, label: label.text };
+  live.current = { heli, tilt, play, doodle, variation, label: label.text, snd };
 
   // Pausing grabs the current moment into the scrub slider, so nothing jumps.
   useEffect(() => {
@@ -328,12 +358,16 @@ export default function App() {
   const launch = () => {
     if (busy.current || reduce) return;
     busy.current = true;
+    sound.unlock(); // Fly now in DialKit counts as the gesture too
     angle.stop(); p.stop();
     const L = live.current, kind = L.variation.pick;
     const box = stageRef.current.getBoundingClientRect();
     const g = { top: box.top, thumbX: box.left + travel + H / 2, vw: window.innerWidth, vh: window.innerHeight, W, H, R: W - H / 2 };
     const plan = planExit(kind, L, g);
-    seq.current = { t: 0, kind, g, ...plan };
+    // Settled: a spring is still visibly moving for a while after its nominal end, so click a
+    // touch before the sequence formally ends.
+    const landAt = plan.arrive ? plan.arrive.start + plan.arrive.curve.duration * 0.8 : plan.total;
+    seq.current = { t: 0, kind, g, ...plan, landAt };
     // Hand the switch, as it looks right now, to a copy that does the flying...
     setFlyer({ id: performance.now(), kind, angle: angle.get(), fill: onRef.current ? Number(onRef.current.style.opacity) || 0 : 0, dir: sign(mo.turnOn) });
     // ...and reset the real one to off. It either waits off screen to come in, or stays hidden
@@ -367,6 +401,11 @@ export default function App() {
         const tiltable = sq.kind === "helicopter" || sq.kind === "seed";
         const k = tiltable && tl.on && tl.arriveTilted ? 1 - smoothstep(0, 1, Math.max(0, at) / tl.tiltOut) : 0;
         btnRef.current.style.transform = k > 0.0005 ? tilt3d(tl, k) : "";
+      }
+      // The new switch (or the one that came back) clicks softly as it settles.
+      if (!pl.pause && !sq.landed && sq.t >= sq.landAt) {
+        sq.landed = true;
+        if (live.current.snd.click.land) sound.click(live.current.snd, false, 0.5);
       }
       if (!pl.pause && sq.t >= sq.total) {
         rs.transform = "";
@@ -655,6 +694,37 @@ function exitFrame(kind, t, L, g, f) {
   return fr;
 }
 
+// What the take-off sounds like t seconds in: { vol 0..1, rate turns/s, chop 0..1, bright }.
+// The clicks give way to a rotor whose chop follows the track's spin, and it goes quieter and
+// duller as the switch gets further away. click names a one-off hit (the coin landing).
+function exitSound(kind, t, L, g, sq) {
+  const r = L.snd.rotor, V = L.variation;
+  const xf = r.crossfade > 0 ? smoothstep(0, r.crossfade, t) : 1;
+  const away = (x) => ({ fade: 1 - smoothstep(1 - r.fadeOut, 1, x), dull: 1 - r.muffle * x });
+  if (kind === "helicopter" || kind === "seed") {
+    const h = kind === "helicopter" ? L.heli : V.seed;
+    const dur = kind === "helicopter" ? h.fly : h.fall;
+    const x = clamp01((t - h.spinUp * h.liftAt) / dur), a = away(x * x);
+    return { vol: xf * a.fade, rate: h.speed * smoothstep(0, 1, t / h.spinUp), chop: 1, bright: a.dull };
+  }
+  if (kind === "boomerang") {
+    // It spins fastest at the throw and is furthest away halfway round.
+    const v = V.boomerang, x = clamp01(t / v.time), far = Math.sin(Math.PI * loopProgress(x, v.slow));
+    const rate = (v.turns * 2 * (1 - x)) / v.time;
+    return { vol: xf * (1 - smoothstep(0.75, 1, x)) * (1 - 0.5 * r.muffle * far), rate, chop: 0.8, bright: 1 - r.muffle * 0.8 * far };
+  }
+  if (kind === "coin") {
+    // A flutter while it tumbles, then a click as it lands.
+    const v = V.coin, s = clamp01(t / v.air);
+    const vol = xf * (1 - smoothstep(0.85, 1, s)) * (1 - 0.4 * r.muffle * Math.sin(Math.PI * s));
+    return { vol, rate: v.flips / v.air, chop: 0.6, bright: 1.2, click: t >= v.air ? "land" : null };
+  }
+  // Zip: no rotor, just a whoosh that sweeps down as it dashes off.
+  const v = V.zip, q = clamp01((t - v.windup) / v.dash);
+  const vol = t < v.windup ? 0 : Math.sin(Math.PI * Math.min(1, q * 1.4));
+  return { vol: vol * 0.8, rate: 1, chop: 0, bright: 2.4 - 1.8 * q * (0.5 + 0.5 * r.muffle) };
+}
+
 // The switch on its way out. It draws whatever moment the shared clock says, so pause and scrub
 // work; the variation's exit says where it is and how it's posed.
 function Flyer({ kind, angle: a0, fill, dir, geo, seq, live }) {
@@ -728,14 +798,21 @@ function Flyer({ kind, angle: a0, fill, dir, geo, seq, live }) {
       // Its drop shadow belongs to the flat switch; it dissolves as the thumb gains real height.
       face.current.style.setProperty("--thumb-shadow", shadow0 * (1 - fr.k));
       drawDoodles(t, fr);
+      const S2 = L.snd, au = L.play.pause ? null : exitSound(kind, t, L, sq.g, sq);
+      sound.rotor(S2, au ? { ...au, vol: au.vol * S2.rotor.volume } : { vol: 0, rate: 0, chop: 0, bright: 0 });
+      if (au?.click && !clicked.has(au.click)) { clicked.add(au.click); sound.click(S2, true, 0.8); }
       const r = rig.current.style;
       r.transform = fr.rig;
       r.perspective = `${tl.perspective}px`;
       r.visibility = fr.hidden ? "hidden" : "";
       raf = requestAnimationFrame(draw);
     };
+    const clicked = new Set();
     draw();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      sound.rotor(live.current.snd, { vol: 0, rate: 0, chop: 0, bright: 0 });
+    };
   }, []);
   const origin = `${travel + H / 2}px 50%`;
   const trackBase = fill > 0.5 ? "var(--brand)" : "var(--off-solid)";
