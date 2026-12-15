@@ -11,10 +11,10 @@
 npm install
 npm run dev      # press D for the DialKit panel; Save changes writes tuned values into src/App.jsx (dev only; on the published page use Copy prompt)
 npm run build    # one self-contained dist/index.html, published as the claude.ai artifact
-npm run clip     # builds, then records ../../public/orbit-switch.mp4
+npm run clip     # builds, then records ~/daily-ui-clips/orbit-switch.mp4
 ```
 
-`ZOOM=1.4 npm run clip` pushes the camera in on the switch (default 1, no zoom). The clip ends on the fly-away; `FLY=0 npm run clip` leaves it out. `VARIANT=coin npm run clip` records one variation to `orbit-switch-coin.mp4`. `?v=coin` on the page's URL opens on that variation. `npm run clip` needs Chromium for Playwright (`npx playwright install chromium`) and ffmpeg.
+`ZOOM=1.4 npm run clip` pushes the camera in on the switch (default 1, no zoom). The clip ends on the fly-away; `FLY=0 npm run clip` leaves it out. `VARIANT=coin npm run clip` records one variation to `orbit-switch-coin.mp4`. `?v=coin` on the page's URL opens on that variation. Clips are saved outside the repo (`CLIPS_DIR=/some/folder npm run clip` to change where); the playable page lives at `../../public/orbit-switch.html`. `npm run clip` needs Chromium for Playwright (`npx playwright install chromium`) and ffmpeg.
 
 The clip has sound: the page logs every click and the rotor against its clock while recording, renders that offline to a WAV, and ffmpeg lays it under the video. `SOUND=0 npm run clip` records it silent.
 

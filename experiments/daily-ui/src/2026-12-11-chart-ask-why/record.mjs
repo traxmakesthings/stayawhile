@@ -1,6 +1,6 @@
 // Records the clip: hover the curve, drag-select the dip, ask, answer panel slides in.
 // Run: npm run clip   (needs `npx playwright install chromium` once, and ffmpeg on PATH)
-// Output: ../../public/ask-your-chart.mp4 (1920x1080, 60 fps)
+// Output: ~/daily-ui-clips/ask-your-chart.mp4 (1920x1080, 60 fps)
 //
 // Frames are taken one at a time on a paused clock: the page's timers, requestAnimationFrame,
 // performance.now and its CSS/WAAPI animations all step 1/60 s between screenshots, so every
@@ -17,11 +17,16 @@ import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { mkdir } from "node:fs/promises";
+import os from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const page_url = pathToFileURL(path.join(here, "dist/index.html")).href + "#clip";
-const out = path.resolve(here, "../../public/ask-your-chart.mp4");
+// Clips are saved outside the repo, in ~/daily-ui-clips (CLIPS_DIR=/some/folder to change it).
+const clipsDir = process.env.CLIPS_DIR || path.join(os.homedir(), "daily-ui-clips");
+await mkdir(clipsDir, { recursive: true });
+const out = path.join(clipsDir, "ask-your-chart.mp4");
 fs.rmSync(path.join(here, ".frames"), { recursive: true, force: true }); // left over from the old recorder
 
 const ZOOM = {
