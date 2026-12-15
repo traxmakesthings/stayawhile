@@ -18,8 +18,11 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const page_url = pathToFileURL(path.join(here, "dist/index.html")).href + "#clip";
-const out = path.resolve(here, "../../public/orbit-switch.mp4");
+// VARIANT=coin npm run clip records that variation (helicopter, seed, boomerang, coin or zip) to
+// its own file; without it, whichever is the default, to orbit-switch.mp4.
+const VARIANT = process.env.VARIANT;
+const page_url = pathToFileURL(path.join(here, "dist/index.html")).href + (VARIANT ? `?v=${VARIANT}` : "") + "#clip";
+const out = path.resolve(here, `../../public/orbit-switch${VARIANT ? "-" + VARIANT : ""}.mp4`);
 
 const ZOOM = Number(process.env.ZOOM ?? 1);
 const FLY = process.env.FLY !== "0"; // FLY=0 npm run clip leaves out the helicopter ending
@@ -113,7 +116,7 @@ for (const hold of [1100, 1100, 1100, 1300]) {
   await click();
   await sleep(hold);
 }
-// Then spam it: the track spins up, the switch flies off the top and a new one slides up into place.
+// Then spam it, and the switch makes its exit (which one depends on the variation).
 if (FLY) {
   for (let i = 0; i < 6; i++) {
     await page.mouse.down(); await sleep(50); await page.mouse.up();
