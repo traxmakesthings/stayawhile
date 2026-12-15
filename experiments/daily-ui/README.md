@@ -17,5 +17,6 @@ A weekday practice: pick one of the day's suggested ideas (a single screen or co
 - Each day's playable page at `public/short-name.html`, named for what it shows: one self-contained file that opens by double-click, no server needed. Press D on it for the DialKit panel.
   - `ask-your-chart.html` (2026-12-11)
   - `orbit-switch.html` (2026-12-15)
+  - `combo-password.html` (2026-12-16)
 - Videos never go in the repo. `npm run clip` saves them to `~/daily-ui-clips/` (`CLIPS_DIR` changes it), and `.gitignore` here keeps any stray `.mp4`, `.mov` or `.webm` out.
 - To refresh a page in `public/`, run `npm run build` in its folder and copy `dist/index.html` over it.

@@ -1,0 +1,302 @@
+/*
+IDEA     a password field that scores like a card-game combo: every rule met is a scoring step
+PICTURE  points × steps over a big total, the field, a heat bar, then the rules as chips
+COLOUR   five tiers, one per step, hot to cool, landing on the brand teal when it locks
+TYPE     Anybody throughout; its width axis squeezes the numbers tall and heavy so they can punch
+LAYOUT   one centred column; points fly up from the chips to the score above the field
+*/
+:root { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="light"] .page { --accent-ink: color-mix(in oklab, var(--accent) 62%, var(--ink)); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg, #140f27);
+  font-family: "Anybody Variable", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.page {
+  /* The step colour as text: as is on dark; pulled toward the ink on white so pale tiers still read */
+  --accent-ink: var(--accent);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 300ms ease;
+}
+
+.combo {
+  position: relative;
+  width: min(560px, 100vw - 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  --aura: 0;
+}
+
+/* The glow behind the score: the current step's colour, stronger the further the combo goes */
+.aura {
+  position: absolute;
+  left: 50%;
+  top: 70px;
+  width: 640px;
+  height: 340px;
+  margin: -170px 0 0 -320px;
+  background: radial-gradient(closest-side, var(--accent), transparent);
+  opacity: calc(var(--aura) * 0.55);
+  filter: blur(30px);
+  pointer-events: none;
+  transition: background 300ms ease;
+}
+
+.score {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 34px;
+  font-weight: 750;
+  font-stretch: 80%;
+  line-height: 1;
+}
+.box { display: inline-block; width: 3ch; }
+.points { text-align: right; transform-origin: 70% 50%; }
+.mult { text-align: left; color: var(--accent-ink); transform-origin: 30% 50%; transition: color 200ms ease; }
+.times { color: var(--muted); font-weight: 500; font-size: 26px; }
+.total {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 132px;
+  font-weight: 850;
+  font-stretch: 62%;
+  line-height: 0.9;
+  text-shadow: 0 0 calc(var(--aura) * 40px) var(--accent);
+  transition: color 200ms ease;
+}
+.total[data-zero="true"] { color: color-mix(in srgb, var(--muted) 45%, transparent); }
+
+/* ---- The field */
+.field {
+  position: relative;
+  width: 100%;
+  height: 68px;
+  border-radius: 22px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
+  transition: box-shadow 220ms ease;
+}
+.field[data-focused="true"] { box-shadow: inset 0 0 0 2px var(--accent-ink); }
+.field[data-locked="true"] {
+  box-shadow: inset 0 0 0 2px var(--top), 0 0 36px -6px color-mix(in srgb, var(--top) 70%, transparent);
+}
+.lock {
+  position: absolute;
+  left: 22px;
+  top: calc(50% - 11px);
+  overflow: visible;
+  color: var(--muted);
+  transition: color 200ms ease;
+}
+.field[data-locked="true"] .lock { color: var(--top); }
+
+.field input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0 66px 0 60px;
+  border: 0;
+  border-radius: inherit;
+  outline: none;
+  background: transparent;
+  font: 400 20px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: transparent;
+  caret-color: transparent;
+}
+.field input::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); color: transparent; }
+.field input::-ms-reveal { display: none; }
+
+/* What you see in the field: one cell per character, lined up with the invisible native text */
+.glyphs {
+  position: absolute;
+  left: 60px;
+  right: 66px;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.run { display: flex; }
+.g {
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: 32px;
+  animation: g-in 340ms cubic-bezier(0.34, 1.7, 0.5, 1);
+}
+.g > * { grid-area: 1 / 1; transition: opacity 180ms ease, transform 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+.ch { font-size: 24px; font-weight: 700; font-stretch: 90%; line-height: 1; opacity: 0; transform: scale(0.3) translateY(4px); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+/* A typed letter shows for a moment, then folds down into its dot */
+.g[data-show="true"] .ch { opacity: 1; transform: none; }
+.g[data-show="true"] .dot { opacity: 0; transform: scale(0.2); }
+@keyframes g-in {
+  from { transform: scale(0.2) translateY(6px); opacity: 0; }
+}
+.placeholder { font-size: 18px; font-weight: 500; color: var(--muted); }
+.caret {
+  position: absolute;
+  left: -1px;
+  top: calc(50% - 14px);
+  width: 2px;
+  height: 28px;
+  border-radius: 1px;
+  background: var(--accent-ink);
+  animation: blink 1.06s step-end infinite;
+}
+.field:not([data-focused="true"]) .caret { display: none; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.eye {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+@media (hover: hover) {
+  .eye:hover { background: var(--well); color: var(--ink); }
+}
+.eye:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+
+/* ---- The bar */
+.meter { width: 100%; margin-top: 16px; }
+.bar {
+  position: relative;
+  height: var(--bar-h);
+  margin: 0 8px;
+  border-radius: 999px;
+  background: var(--well);
+}
+.fill, .ghost { position: absolute; inset: 0; border-radius: inherit; }
+.fill { background: var(--heat); }
+.ghost { background: var(--ghost); opacity: 0; }
+.crack {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.crack b { font-weight: 650; color: var(--ink); }
+
+/* ---- The rules */
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  /* Narrow enough that the five chips always wrap three over two */
+  max-width: 440px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 15px 0 11px;
+  border-radius: 999px;
+  background: var(--well);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.chip[data-on="true"] { background: var(--c); color: var(--on); }
+.chip svg { flex: none; }
+.chip .ring { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: 0.55; }
+.chip .tick {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 10;
+  stroke-dashoffset: 10;
+  transition: stroke-dashoffset 260ms cubic-bezier(0.23, 1, 0.32, 1) 60ms;
+}
+.chip[data-on="true"] .tick { stroke-dashoffset: 0; }
+
+/* ---- Effects, above everything */
+.flash { position: fixed; inset: 0; background: var(--top); opacity: 0; pointer-events: none; z-index: 1; }
+.fx { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+.floater {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 11px 4px;
+  border-radius: 999px;
+  color: var(--on);
+  font-size: 24px;
+  font-weight: 850;
+  font-stretch: 75%;
+  line-height: 1;
+  white-space: nowrap;
+  will-change: transform;
+}
+.sparks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 21; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.fake-cursor {
+  position: fixed;
+  top: -3px;
+  left: -4px;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0;
+}
+.fake-cursor svg { transition: transform 120ms ease-out; transform-origin: 6px 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+.fake-cursor.down svg { transform: scale(0.86); }
+
+@media (prefers-reduced-motion: reduce) {
+  .g { animation: none; }
+  .g > *, .fake-cursor svg, .chip .tick { transition-duration: 0ms; }
+}
