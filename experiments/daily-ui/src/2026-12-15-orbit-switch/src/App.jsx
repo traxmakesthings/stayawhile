@@ -69,15 +69,19 @@ const TILT = {
   arriveTilted: false, // the new switch also comes in tipped, and flattens as it lands
   tiltOut: [0.6, 0.05, 2, 0.05], // seconds for the new switch to flatten, from when it starts up
 };
-// Cartoon swooshes around the rotor while it spins: hand-drawn arcs that boil (redraw with a new
-// wobble a few times a second, like animation drawn on paper) and fade in with the spin.
+// Cartoon swooshes around the rotor while it spins: a set of hand-drawn arcs nested in rings around
+// the thumb, like the ripples in a comic-book spin. They boil (redraw with a new wobble a few times
+// a second, like animation drawn on paper) and fade in with the spin.
 const DOODLE = {
   on: true,
-  count: [3, 1, 8, 1], // arcs around the rotor
+  rings: [3, 1, 6, 1], // concentric arcs in each set
+  radius: [1.08, 0.7, 1.6, 0.01], // innermost ring, as a multiple of the blade's reach
+  spacing: [0.16, 0.04, 0.5, 0.01], // gap between rings, as a multiple of the blade's reach
+  stagger: [10, -45, 45, 1], // degrees each outer ring starts behind the one inside it
+  length: [70, 15, 160, 1], // degrees each arc sweeps
+  sets: [1, 1, 4, 1], // groups of rings spaced evenly round the switch
   stroke: [3.5, 1, 10, 0.25], // line width, px
   wobble: [0.5, 0, 2, 0.05], // how shaky the hand is
-  length: [70, 15, 160, 1], // degrees each arc sweeps
-  radius: [1.12, 0.9, 1.6, 0.01], // where they sit, as a multiple of the blade's reach
   boil: [10, 0, 24, 1], // redraws per second; 0 holds one drawing
   turn: [120, -720, 720, 5], // how fast they drift round with the spin, degrees per second
   ink: { type: "color", default: "#171717" },
@@ -378,7 +382,7 @@ function Flyer({ angle: a0, fill, dir, geo, seq, live }) {
   const { W, H, D, inset, travel, S } = geo;
   const R = W - H / 2; // from the thumb's centre to the track's far tip
   const rig = useRef(null), pose = useRef(null), track = useRef(null), face = useRef(null), doodles = useRef(null);
-  const reach = R * 1.7; // half-size of the doodle canvas, enough for the widest radius
+  const reach = R * 1.7; // half-size of the doodle canvas; wider rings spill past it, which is fine
   const tl0 = live.current.tilt;
   // Slice counts are fixed for one flight; the depth they spread over follows the dials live.
   const [trackSl] = useState(() => slices(tl0.trackDepth * S));
@@ -394,16 +398,21 @@ function Flyer({ angle: a0, fill, dir, geo, seq, live }) {
       svg.style.opacity = smoothstep(0.15, 0.7, spin);
       const frameNo = dd.boil > 0 ? Math.floor(t * dd.boil) : 0;
       const drift = dir * dd.turn * t;
-      const key = `${frameNo}|${Math.round(drift / 2)}|${dd.count}|${dd.stroke}|${dd.wobble}|${dd.length}|${dd.radius}|${dd.ink}`;
+      const key = `${frameNo}|${Math.round(drift / 2)}|${dd.rings}|${dd.radius}|${dd.spacing}|${dd.stagger}|${dd.sets}|${dd.stroke}|${dd.wobble}|${dd.length}|${dd.ink}`;
       if (key === lastKey) return;
       lastKey = key;
       const rand = rng(frameNo * 7919 + 13);
       let d = "";
-      for (let j = 0; j < dd.count; j++) {
-        const start = drift + (360 / dd.count) * j + (rand() - 0.5) * 14;
-        const r = R * dd.radius * (1 + (rand() - 0.5) * 0.06);
-        // Sweep against the spin, so each arc trails behind where the blade is heading.
-        d += doodleArc(rand, reach, reach, r, start, -dir * dd.length * (0.85 + rand() * 0.3), dd.wobble) + " ";
+      for (let g = 0; g < dd.sets; g++) {
+        const base = drift + (360 / dd.sets) * g + (rand() - 0.5) * 8;
+        for (let j = 0; j < dd.rings; j++) {
+          // Same centre as the track, each ring a step further out. A little jitter keeps the hand
+          // feel, but stays well inside the gap so neighbouring rings never touch.
+          const r = R * (dd.radius + dd.spacing * (j + (rand() - 0.5) * 0.2));
+          const start = base - dir * dd.stagger * j + (rand() - 0.5) * 6;
+          // Sweep against the spin, so each arc trails behind where the blade is heading.
+          d += doodleArc(rand, reach, reach, r, start, -dir * dd.length * (0.9 + rand() * 0.2), dd.wobble) + " ";
+        }
       }
       const path = svg.firstChild;
       path.setAttribute("d", d);
