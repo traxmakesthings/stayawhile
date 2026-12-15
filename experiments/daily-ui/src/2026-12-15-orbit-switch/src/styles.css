@@ -1,0 +1,136 @@
+/*
+IDEA     an iOS switch turned inside out: the thumb is the fixed point, the track does the moving
+PICTURE  one switch alone in the middle of the page, drawn at 4x so the turn reads on video
+COLOUR   iOS grey wash for off, one brand teal for on, white thumb with the iOS shadow
+LAYOUT   the thumb sits dead centre; the track swings to either side of it
+*/
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #000000);
+  --thumb: #ffffff;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.page {
+  /* The off track as an opaque colour, so stacked slices don't add up into a darker grey */
+  --off-solid: color-mix(in srgb, rgb(120 120 128) calc(var(--off) * 100%), var(--bg));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  /* Light teal is too pale for a thin ring on white, so the focus ring uses a deeper shade there */
+  --brand-ink: light-dark(color-mix(in oklab, var(--brand) 62%, #000), var(--brand));
+}
+
+/* The stage holds the spot; the rig carries the switch when it flies off or slides back in */
+.stage { position: relative; }
+.rig { position: absolute; inset: 0; will-change: transform; }
+.flyer { pointer-events: none; }
+/* 3D take-off. The pose tips the switch; the solids keep their slices in real depth. */
+.pose, .solid { position: absolute; transform-style: preserve-3d; }
+.pose { inset: 0; }
+/* Each slice of a solid: the same shape, pushed along z and darkened toward the bottom.
+   Track slices go down from the top face; thumb slices rise from the track to the thumb's face. */
+.slab {
+  position: absolute;
+  inset: 0;
+  opacity: var(--fade, 1);
+  background: color-mix(in oklab, var(--base), #000 calc(var(--shade, 30%) * var(--f, 1)));
+  transform: translateZ(calc(var(--n) * var(--track-z, 0) * -1px));
+}
+.slab.top { transform: none; background: var(--off-solid); overflow: hidden; }
+.slab.rise, .thumb-solid .slab { border-radius: 50%; transform: translateZ(calc(var(--n) * var(--thumb-z, 0) * 1px)); opacity: 1; }
+/* Sits just above the track's top face, in the rotor's plane, so it tips with it */
+.doodles { position: absolute; overflow: visible; pointer-events: none; transform: translateZ(1px); }
+.thumb.face { left: 0; top: 0; width: 100%; height: 100%; transform: translateZ(calc(var(--n) * var(--thumb-z, 0) * 1px)); transition: none; }
+
+/* The button covers everywhere the track can be, so the whole sweep is one target */
+.switch {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.track {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  /* iOS off fill: #787880 at 16% (light) and 32% (dark) */
+  background: rgb(120 120 128 / var(--off));
+  will-change: transform;
+  backface-visibility: visible;
+}
+:root[data-theme="dark"] .track { background: rgb(120 120 128 / calc(var(--off) * 2)); }
+:root[data-theme="dark"] .page { --off-solid: color-mix(in srgb, rgb(120 120 128) calc(var(--off) * 200%), var(--bg)); }
+.track-on {
+  position: absolute;
+  inset: 0;
+  background: var(--brand);
+  opacity: 0;
+}
+.switch:focus-visible .track {
+  outline: 2px solid var(--brand-ink);
+  outline-offset: 3px;
+}
+
+.thumb {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--thumb);
+  /* The iOS thumb shadow, scaled with the switch */
+  box-shadow:
+    0 calc(3px * var(--s) / 1) calc(8px * var(--s)) rgb(0 0 0 / calc(0.15 * var(--thumb-shadow))),
+    0 calc(3px * var(--s)) calc(1px * var(--s)) rgb(0 0 0 / calc(0.06 * var(--thumb-shadow))),
+    0 0 0 calc(0.5px * var(--s)) rgb(0 0 0 / calc(0.04 * var(--thumb-shadow)));
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+.switch:active .thumb { transform: scale(var(--press)); }
+/* The words on the thumb: centred on its face, wrapped to a share of its width, then moved by the
+   Label panel's offset, rotation and scale. */
+.thumb { display: grid; place-items: center; }
+.thumb-label {
+  width: var(--label-width);
+  font-family: var(--label-font);
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  line-height: var(--label-leading);
+  color: var(--label-colour);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  transform: var(--label-transform);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.fake-cursor {
+  position: fixed;
+  top: -3px;
+  left: -4px;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0;
+}
+.fake-cursor svg { transition: transform 120ms ease-out; transform-origin: 6px 4px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+.fake-cursor.down svg { transform: scale(0.86); }
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb, .fake-cursor svg { transition: none; }
+}
