@@ -42,16 +42,16 @@ const THUMB = {
 // Easter egg: toggle fast enough and the track spins up like a rotor, the switch lifts off the top
 // of the screen, and a fresh one slides up from the bottom into the same spot.
 const HELI = {
-  clicks: [6, 3, 12, 1], // toggles that count as spamming...
-  within: [1.4, 0.4, 3, 0.05], // ...inside this many seconds
-  speed: [5, 1, 14, 0.5], // top rotor speed, turns per second
-  spinUp: [1.1, 0.2, 3, 0.05], // seconds to reach top speed
-  liftAt: [0.6, 0, 1, 0.01], // point in the spin-up where it leaves the ground
-  fly: [1, 0.3, 3, 0.05], // seconds from lift-off to gone; it speeds up as it climbs
-  drift: [70, -300, 300, 1], // sideways drift on the way up, px
+  clicks: [12, 3, 16, 1], // toggles that count as spamming...
+  within: [3, 0.4, 4, 0.05], // ...inside this many seconds
+  speed: [9, 1, 14, 0.5], // top rotor speed, turns per second
+  spinUp: [0.2, 0.1, 3, 0.05], // seconds to reach top speed
+  liftAt: [0.1, 0, 1, 0.01], // point in the spin-up where it leaves the ground
+  fly: [1.5, 0.3, 3, 0.05], // seconds from lift-off to gone; it speeds up as it climbs
+  drift: [152, -300, 300, 1], // sideways drift on the way up, px
   lean: [-8, -30, 30, 1], // degrees it leans into the drift, in the screen's plane
   trackFade: [1, 0, 1, 0.01], // how solid the track stays at full speed; 1 never fades
-  arriveAt: [0.35, 0, 1, 0.01], // point in the climb where the new switch starts up from the bottom
+  arriveAt: [0.75, 0, 1, 0.01], // point in the climb where the new switch starts up from the bottom
   arrive: { type: "spring", visualDuration: 0.7, bounce: 0.12 },
 };
 // When it takes off, the switch tips back in 3D so the thumb faces up like a rotor hub,
@@ -63,8 +63,8 @@ const TILT = {
   rotateZ: [0, -180, 180, 1], // spins the whole switch in its own plane before tipping
   perspective: [900, 200, 3000, 10], // lower is more dramatic
   tiltIn: [0.5, 0.05, 2, 0.05], // seconds from flat to tipped, from the first spin
-  trackDepth: [4, 0, 16, 0.5], // thickness of the track in iOS points; grows in as it tips
-  thumbDepth: [7, 0, 24, 0.5], // height of the thumb above the track, in iOS points
+  trackDepth: [1.5, 0, 16, 0.5], // thickness of the track in iOS points; grows in as it tips
+  thumbDepth: [2, 0, 24, 0.5], // height of the thumb above the track, in iOS points
   edgeShade: [0.32, 0, 1, 0.01], // how dark the side walls get toward the bottom
   arriveTilted: false, // the new switch also comes in tipped, and flattens as it lands
   tiltOut: [0.6, 0.05, 2, 0.05], // seconds for the new switch to flatten, from when it starts up
@@ -115,8 +115,8 @@ const VARIATION = {
   // Helicopter uses the Helicopter panel. The others have their own folder here.
   seed: {
     _collapsed: true,
-    speed: [3, 1, 10, 0.5], // turns per second at full spin
-    spinUp: [0.6, 0.1, 2, 0.05], // seconds to full spin
+    speed: [6, 1, 14, 0.5], // turns per second at full spin
+    spinUp: [0.3, 0.1, 2, 0.05], // seconds to full spin
     liftAt: [0.4, 0, 1, 0.01], // point in the spin-up where it starts to fall
     fall: [1.8, 0.5, 4, 0.05], // seconds to fall off the bottom
     drag: [0.4, 0.05, 1.5, 0.05], // how long it takes to reach its falling speed

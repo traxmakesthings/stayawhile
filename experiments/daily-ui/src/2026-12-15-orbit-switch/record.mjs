@@ -118,7 +118,7 @@ for (const hold of [1100, 1100, 1100, 1300]) {
 }
 // Then spam it, and the switch makes its exit (which one depends on the variation).
 if (FLY) {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) { // the Helicopter panel's clicks: 12 toggles inside 3 s
     await page.mouse.down(); await sleep(50); await page.mouse.up();
     await sleep(110);
   }
