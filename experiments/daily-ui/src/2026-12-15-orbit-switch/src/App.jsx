@@ -182,7 +182,7 @@ const smoothstep = (a, b, v) => {
 export default function App() {
   const reduce = useReducedMotion();
   // Every panel keeps its values, versions and thumbnails across reloads (Playback aside).
-  const keep = (id) => ({ id: `orbit-${id}`, persist: true });
+  const keep = (id) => ({ id: `orbit-switch-${id}`, persist: true });
   const varCtl = useDialKitController("Variation", VARIATION, keep("variation"));
   const variation = varCtl.values;
   const moCtl = useDialKitController("Motion", MOTION, keep("motion"));

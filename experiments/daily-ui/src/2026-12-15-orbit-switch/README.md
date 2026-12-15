@@ -3,7 +3,7 @@
 > An iOS-style switch turned inside out: the thumb stays still and the track turns around it to the other side.
 
 - **Day:** 2026-12-15
-- **Stack:** React 18, Vite, motion, DialKit 3.0.0
+- **Stack:** React 18, Vite, motion, DialKit 2.3.0
 
 ## Run
 
