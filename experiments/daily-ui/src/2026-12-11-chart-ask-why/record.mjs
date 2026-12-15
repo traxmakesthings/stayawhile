@@ -118,10 +118,15 @@ async function shoot() {
 async function tick() {
   await shoot();
   frame++;
-  await page.clock.runFor(DT);
+  // The fake clock only moves in whole milliseconds, so step it 17, 17, 16 ms to stay on
+  // frame * 1000/60 exactly; a flat 16.67 rounds to 17 and runs 2% fast.
+  const ms = Math.round(frame * DT) - clockMs;
+  clockMs += ms;
+  await page.clock.runFor(ms);
   await page.evaluate((dt) => window.__advance(dt), DT);
   if (frame % 120 === 0) process.stdout.write(`\r${frame} frames (${(now() / 1000).toFixed(1)} s)`);
 }
+let clockMs = 0; // fake ms the clock has moved since the first frame
 const sleep = async (ms) => { for (let n = Math.max(1, Math.round(ms / DT)); n > 0; n--) await tick(); };
 
 let cur = { x: xAt(2), y: yAt(2) + 40 };
