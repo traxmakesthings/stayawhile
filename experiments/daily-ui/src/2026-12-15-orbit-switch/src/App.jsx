@@ -95,6 +95,29 @@ const PLAYBACK = {
 const PAGE = {
   theme: { type: "select", options: ["light", "dark"], default: "light" },
 };
+// Words printed on the thumb. They sit on its face, so they ride along on the flying switch too.
+const LABEL = {
+  text: "do not spam",
+  font: { type: "select", options: ["rounded", "sans", "serif", "mono", "hand"], default: "rounded" },
+  size: [18, 6, 48, 0.5], // px
+  weight: [700, 100, 900, 100],
+  tracking: [0, -0.1, 0.3, 0.005], // letter spacing, em
+  leading: [1, 0.7, 1.6, 0.01], // line height
+  width: [0.8, 0.3, 1.5, 0.01], // how wide a line can run before it wraps, as a share of the thumb
+  colour: { type: "color", default: "#171717" },
+  x: [0, -80, 80, 0.5], // offset from the thumb's centre, px
+  y: [0, -80, 80, 0.5],
+  rotate: [0, -180, 180, 1], // degrees
+  scale: [1, 0.2, 3, 0.01],
+};
+const FONTS = {
+  rounded: 'ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif',
+  sans: 'ui-sans-serif, system-ui, -apple-system, sans-serif',
+  serif: 'ui-serif, "New York", Georgia, serif',
+  mono: 'ui-monospace, "SF Mono", Menlo, monospace',
+  hand: '"Marker Felt", "Chalkboard SE", "Comic Sans MS", cursive',
+};
+
 // Five takes on the switch and the way it leaves when you spam it. Picking one also sets the
 // Motion panel's reading and turn directions to suit it; tune them from there afterwards.
 //   helicopter  swing; spins up like a rotor, tips back so the thumb faces up, climbs off the top
@@ -190,6 +213,7 @@ export default function App() {
   const col = useDialKit("Colour", COLOUR, keep("colour"));
   const shape = useDialKit("Shape", SHAPE, keep("shape"));
   const thumb = useDialKit("Thumb", THUMB, keep("thumb"));
+  const label = useDialKit("Label", LABEL, keep("label"));
   const page = useDialKit("Page", PAGE, keep("page"));
   const launchRef = useRef(() => {});
   const heli = useDialKit("Helicopter", HELI, keep("helicopter"));
@@ -294,7 +318,7 @@ export default function App() {
   const [flyer, setFlyer] = useState(null); // the switch on its way out
   const seq = useRef(null); // { t, total, ... } while a take-off runs
   const live = useRef();
-  live.current = { heli, tilt, play, doodle, variation };
+  live.current = { heli, tilt, play, doodle, variation, label: label.text };
 
   // Pausing grabs the current moment into the scrub slider, so nothing jumps.
   useEffect(() => {
@@ -367,6 +391,14 @@ export default function App() {
         "--off": col.offFill,
         "--thumb-shadow": thumb.shadow,
         "--press": thumb.press,
+        "--label-font": FONTS[label.font],
+        "--label-size": `${label.size}px`,
+        "--label-weight": label.weight,
+        "--label-tracking": `${label.tracking}em`,
+        "--label-leading": label.leading,
+        "--label-width": `${label.width * 100}%`,
+        "--label-colour": label.colour,
+        "--label-transform": `translate(${label.x}px, ${label.y}px) rotate(${label.rotate}deg) scale(${label.scale})`,
       }}
     >
       <div className="stage" ref={stageRef} style={{ width: W * 2 - H, height: H }}>
@@ -389,7 +421,9 @@ export default function App() {
         >
           <span ref={onRef} className="track-on" />
         </span>
-        <span className="thumb" aria-hidden="true" style={{ width: D, height: D, left: travel + inset, top: inset, "--s": S }} />
+        <span className="thumb" aria-hidden="true" style={{ width: D, height: D, left: travel + inset, top: inset, "--s": S }}>
+          <span className="thumb-label">{label.text}</span>
+        </span>
       </button>
       </div>
       {flyer && (
@@ -738,7 +772,9 @@ function Flyer({ kind, angle: a0, fill, dir, geo, seq, live }) {
           {thumbSl.map(({ i, f }) => (
             <span key={i} className="slab rise" style={{ "--n": i + 0.5, "--base": "var(--thumb)", "--f": 1 - f }} />
           ))}
-          <span ref={face} className="thumb face" style={{ "--n": thumbSl.length, "--s": S }} />
+          <span ref={face} className="thumb face" style={{ "--n": thumbSl.length, "--s": S }}>
+            <span className="thumb-label">{live.current.label}</span>
+          </span>
         </div>
       </div>
     </div>

@@ -101,6 +101,24 @@ body {
   pointer-events: none;
 }
 .switch:active .thumb { transform: scale(var(--press)); }
+/* The words on the thumb: centred on its face, wrapped to a share of its width, then moved by the
+   Label panel's offset, rotation and scale. */
+.thumb { display: grid; place-items: center; }
+.thumb-label {
+  width: var(--label-width);
+  font-family: var(--label-font);
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  line-height: var(--label-leading);
+  color: var(--label-colour);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  transform: var(--label-transform);
+  -webkit-user-select: none;
+  user-select: none;
+}
 
 .fake-cursor {
   position: fixed;
