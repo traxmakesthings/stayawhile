@@ -1,11 +1,11 @@
 # Daily UI
 
-> One small UI idea designed and animated each weekday, exported as an MP4 clip.
+> One small UI idea designed and animated each weekday, kept here as a playable page and recorded to an MP4 clip on the laptop.
 
 - **Subdomain:** `daily-ui.domain.com`
 - **Status:** in progress
 - **Started:** 2026-12-11
-- **Stack:** plain HTML/CSS/JS per day, recorded to MP4 with ffmpeg
+- **Stack:** React + Vite per day, built to one self-contained HTML file; recorded to MP4 with Playwright and ffmpeg
 
 ## Why
 
@@ -14,4 +14,8 @@ A weekday practice: pick one of the day's suggested ideas (a single screen or co
 ## Notes
 
 - One folder per day at `src/YYYY-MM-DD-short-name/` for source.
-- Final clips at `public/short-name.mp4`, named for what they show (the 2026-12-11 chart is `ask-your-chart.mp4`).
+- Each day's playable page at `public/short-name.html`, named for what it shows: one self-contained file that opens by double-click, no server needed. Press D on it for the DialKit panel.
+  - `ask-your-chart.html` (2026-12-11)
+  - `orbit-switch.html` (2026-12-15)
+- Videos never go in the repo. `npm run clip` saves them to `~/daily-ui-clips/` (`CLIPS_DIR` changes it), and `.gitignore` here keeps any stray `.mp4`, `.mov` or `.webm` out.
+- To refresh a page in `public/`, run `npm run build` in its folder and copy `dist/index.html` over it.

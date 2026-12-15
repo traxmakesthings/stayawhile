@@ -2,7 +2,7 @@
 // never moves, so neither does the cursor; the track turns around them both. Then it clicks fast
 // enough to set off the helicopter (FLY=0 leaves that out).
 // Run: npm run clip   (needs `npx playwright install chromium` once, and ffmpeg on PATH)
-// Output: ../../public/orbit-switch.mp4 (1920x1080, 60 fps)
+// Output: ~/daily-ui-clips/orbit-switch.mp4 (1920x1080, 60 fps)
 //
 // Frames are taken one at a time on a paused clock: the page's timers, requestAnimationFrame,
 // performance.now and its CSS/WAAPI animations all step 1/60 s between screenshots, so every
@@ -17,7 +17,7 @@
 // Camera: ZOOM=1.4 npm run clip pushes in on the switch for the whole clip (default 1).
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
-import { writeFile, rm } from "node:fs/promises";
+import { writeFile, rm, mkdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -27,7 +27,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 // its own file; without it, whichever is the default, to orbit-switch.mp4.
 const VARIANT = process.env.VARIANT;
 const page_url = pathToFileURL(path.join(here, "dist/index.html")).href + (VARIANT ? `?v=${VARIANT}` : "") + "#clip";
-const out = path.resolve(here, `../../public/orbit-switch${VARIANT ? "-" + VARIANT : ""}.mp4`);
+// Clips are saved outside the repo, in ~/daily-ui-clips (CLIPS_DIR=/some/folder to change it).
+const clipsDir = process.env.CLIPS_DIR || path.join(os.homedir(), "daily-ui-clips");
+await mkdir(clipsDir, { recursive: true });
+const out = path.join(clipsDir, `orbit-switch${VARIANT ? "-" + VARIANT : ""}.mp4`);
 
 const ZOOM = Number(process.env.ZOOM ?? 1);
 const SOUND = process.env.SOUND !== "0";

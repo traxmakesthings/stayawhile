@@ -1,0 +1,4 @@
+# Recorded clips stay on the laptop, never in the repo. public/ holds a playable HTML file per project.
+*.mp4
+*.mov
+*.webm

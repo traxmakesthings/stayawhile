@@ -12,12 +12,12 @@
 npm install
 npm run dev      # DialKit panel bottom-left; Save changes writes tuned values into src/App.jsx
 npm run build    # one self-contained dist/index.html, published as the claude.ai artifact
-npm run clip     # builds, then records ../../public/ask-your-chart.mp4
+npm run clip     # builds, then records ~/daily-ui-clips/ask-your-chart.mp4
 ```
 
 Zoom levels: `ZOOM_PLUS=2.4 ZOOM_DRAG=1.6 ZOOM_MS=900 npm run clip` (defaults 2.2, 1.8, 700 ms; 1 turns a zoom off). The same defaults sit at the top of `record.mjs`.
 
-`npm run clip` needs Chromium for Playwright (`npx playwright install chromium`) and ffmpeg.
+Clips are saved outside the repo (`CLIPS_DIR=/some/folder npm run clip` to change where); the playable page lives at `../../public/ask-your-chart.html`. `npm run clip` needs Chromium for Playwright (`npx playwright install chromium`) and ffmpeg.
 
 ## DialKit panels
 
